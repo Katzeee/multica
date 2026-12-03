@@ -14,12 +14,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 )
 
 // antigravityBackend implements Backend by spawning Google's Antigravity CLI
-// with a one-shot prompt (`agy -p <prompt>`). Despite the upstream flag name,
+// with a one-shot prompt. Supported Windows builds receive it on stdin.
+// Despite the upstream flag name,
 // current agy print mode is still capable of running Antigravity tools; it is
 // the daemon-compatible mode because `agy -i` requires an attached TTY. Unlike
 // Claude / Codex / Cursor / Gemini, older Antigravity CLI releases exposed only
@@ -433,14 +435,23 @@ func (b *antigravityBackend) Execute(ctx context.Context, prompt string, opts Ex
 	logPath := logFile.Name()
 	_ = logFile.Close()
 
+	// Windows batch launchers can truncate a multiline argv prompt even
+	// when it fits in CreateProcess. Older CLI builds still use print argv.
+	streamInput := runtime.GOOS == "windows" &&
+		antigravityStreamInputFlagRe.MatchString(antigravityHelp(runCtx, b.cfg, execPath, opts))
 	if opts.SkillInvocation != nil {
-		prompt = opts.SkillInvocation.antigravityPrompt(supportsAntigravitySlashSkills(runCtx, b.cfg, execPath, opts))
+		slashSkills := !streamInput && supportsAntigravitySlashSkills(runCtx, b.cfg, execPath, opts)
+		prompt = opts.SkillInvocation.antigravityPrompt(slashSkills)
 	}
 
 	allowSettings := supportsAntigravitySessionSettings(runCtx, b.cfg, execPath, opts)
-	args := buildAntigravityArgs(prompt, logPath, timeout, opts, allowSettings, b.cfg.Logger)
+	args := buildAntigravityArgs(prompt, logPath, timeout, opts, allowSettings, streamInput, b.cfg.Logger)
 
 	cmd := b.cfg.commandAt(execPath).exec(runCtx, args...)
+	if streamInput {
+		// A finite reader lets os/exec close stdin after the one NDJSON frame.
+		cmd.Stdin = bytes.NewReader(antigravityPromptInput(prompt))
+	}
 	hideAgentWindow(cmd)
 	b.cfg.logAgentCommand(cmd, newAgentCommandLogArgs(args))
 	cmd.WaitDelay = 10 * time.Second
@@ -1044,6 +1055,7 @@ var antigravityBlockedArgs = map[string]blockedArgMode{
 	"--continue":                     blockedStandalone,
 	"--conversation":                 blockedWithValue, // managed via ExecOptions.ResumeSessionID
 	"--model":                        blockedWithValue, // managed via ExecOptions.Model / agent.model
+	"--input-format":                 blockedWithValue, // daemon owns the stdin wire format
 	"--output-format":                blockedWithValue, // stream-json is required for token accounting
 	"--print-timeout":                blockedWithValue,
 	"--dangerously-skip-permissions": blockedStandalone, // always-on in daemon mode
@@ -1052,6 +1064,7 @@ var antigravityBlockedArgs = map[string]blockedArgMode{
 }
 
 var antigravitySettingsFlagRe = regexp.MustCompile(`(?m)^\s*--settings(?:[ =\t]|$)`)
+var antigravityStreamInputFlagRe = regexp.MustCompile(`(?m)^\s*--input-format[ =\t]+[^\r\n]*\bstream-json\b`)
 
 func supportsAntigravitySessionSettings(ctx context.Context, cfg Config, executable string, opts ExecOptions) bool {
 	for _, arg := range opts.CustomArgs {
@@ -1066,7 +1079,8 @@ func supportsAntigravitySessionSettings(ctx context.Context, cfg Config, executa
 // buildAntigravityArgs assembles the argv for a daemon-compatible one-shot agy
 // invocation.
 //
-//	agy -p <prompt> --dangerously-skip-permissions [--model <catalog id>]
+//	agy {-p <prompt> | --input-format stream-json} --output-format stream-json
+//	    --dangerously-skip-permissions [--model <catalog id>]
 //	    --print-timeout <duration> --log-file <tmp>
 //	    [--conversation <id>] [--add-dir <cwd>]
 //
@@ -1083,12 +1097,15 @@ func supportsAntigravitySessionSettings(ctx context.Context, cfg Config, executa
 // and rejects an unrecognised value up front (see antigravityModelError) —
 // by the time we build argv the value is either empty or known-good. When
 // opts.Model is empty we omit the flag and agy resolves its own default.
-func buildAntigravityArgs(prompt, logPath string, timeout time.Duration, opts ExecOptions, allowSettings bool, logger *slog.Logger) []string {
-	args := []string{
-		"-p", prompt,
+func buildAntigravityArgs(prompt, logPath string, timeout time.Duration, opts ExecOptions, allowSettings, streamInput bool, logger *slog.Logger) []string {
+	args := []string{"-p", prompt}
+	if streamInput {
+		args = []string{"--input-format", "stream-json"}
+	}
+	args = append(args,
 		"--dangerously-skip-permissions",
 		"--output-format", "stream-json",
-	}
+	)
 	if opts.Model != "" {
 		args = append(args, "--model", opts.Model)
 	}
@@ -1115,6 +1132,19 @@ func buildAntigravityArgs(prompt, logPath string, timeout time.Duration, opts Ex
 	}
 	args = append(args, filterCustomArgs(opts.CustomArgs, customBlocked, logger)...)
 	return args
+}
+
+func antigravityPromptInput(prompt string) []byte {
+	message := struct {
+		Event   string `json:"event"`
+		Message struct {
+			Content string `json:"content"`
+		} `json:"message"`
+	}{Event: "user"}
+	message.Message.Content = prompt
+	// This value contains only strings, so marshaling cannot fail.
+	data, _ := json.Marshal(message)
+	return append(data, '\n')
 }
 
 // antigravityModelError returns an actionable error when `model` is non-empty
