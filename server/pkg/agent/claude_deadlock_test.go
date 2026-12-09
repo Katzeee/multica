@@ -25,6 +25,10 @@ func TestMain(m *testing.M) {
 	if testutil.RunPiCleanupFixture() {
 		os.Exit(0)
 	}
+	if mode := os.Getenv(antigravityStdinHelperEnv); mode != "" {
+		runFakeAntigravityStdinHelper(mode)
+		os.Exit(0)
+	}
 	if os.Getenv(codeartsModelHelperEnv) == "1" {
 		runFakeCodeArtsModelHelper()
 		os.Exit(0)
