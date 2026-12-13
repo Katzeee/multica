@@ -2214,7 +2214,7 @@ func TestCodexResumeAfterReadOnlyLocalWorktreeTurn(t *testing.T) {
 	store := execenv.CodexSessionStorePath("", taskCtx)
 	assignment := &localDirectoryAssignment{AbsPath: repo}
 	if gateResumeToReachableSession(&task, &taskCtx, "codex", second.WorkDir, true, false,
-		codexWorktreeResumeEligible(second, store, assignment, task.PriorReadOnlyWorktreeDir), false, slog.Default()) {
+		codexResumeEligible(second, store, assignment, &task), false, slog.Default()) {
 		gateCodexResumeToRolloutPresence(&task, &taskCtx, "codex", second.CodexHome, slog.Default())
 	}
 	if task.PriorSessionID != sessionID || !taskCtx.PriorSessionResumed || taskCtx.PriorSessionResumeUnavailable {
@@ -2247,6 +2247,9 @@ func TestGateCodexResumeAcrossLocalWorktrees(t *testing.T) {
 	}{
 		{name: "continued branch and rollout", provider: "codex", localWorktree: &execenv.LocalWorktree{Continued: true}, stableStore: true, codexHome: true, rolloutPresent: true, wantResume: true},
 		{name: "new branch after prior branch was replaced", provider: "codex", localWorktree: &execenv.LocalWorktree{}, stableStore: true, codexHome: true, rolloutPresent: true},
+		{name: "replaced branch at reused path", provider: "codex", localWorktree: &execenv.LocalWorktree{}, sameWorkdir: true, stableStore: true, codexHome: true, rolloutPresent: true},
+		{name: "reused path after read-only turn on another source", provider: "codex", localWorktree: &execenv.LocalWorktree{}, sameWorkdir: true, readOnlyDir: t.TempDir(), stableStore: true, codexHome: true, rolloutPresent: true},
+		{name: "reused path after read-only turn without rollout", provider: "codex", localWorktree: &execenv.LocalWorktree{}, sameWorkdir: true, readOnlyDir: localDir, stableStore: true, codexHome: true},
 		{name: "read-only prior turn in a different directory", provider: "codex", localWorktree: &execenv.LocalWorktree{}, readOnlyDir: t.TempDir(), stableStore: true, codexHome: true, rolloutPresent: true},
 		{name: "read-only prior turn without exact rollout", provider: "codex", localWorktree: &execenv.LocalWorktree{}, readOnlyDir: localDir, stableStore: true, codexHome: true},
 		{name: "read-only prior turn without conversation key", provider: "codex", localWorktree: &execenv.LocalWorktree{}, readOnlyDir: localDir, codexHome: true, rolloutPresent: true},
@@ -2276,7 +2279,7 @@ func TestGateCodexResumeAcrossLocalWorktrees(t *testing.T) {
 				env.WorkDir = priorDir
 			}
 			store := execenv.CodexSessionStorePath("test", taskCtx)
-			eligible := codexWorktreeResumeEligible(env, store, assignment, task.PriorReadOnlyWorktreeDir)
+			eligible := codexResumeEligible(env, store, assignment, &task)
 			if got := gateResumeToReachableSession(&task, &taskCtx, tt.provider, env.WorkDir, true, false, eligible, false, slog.Default()); got {
 				gateCodexResumeToRolloutPresence(&task, &taskCtx, tt.provider, env.CodexHome, slog.Default())
 			}
