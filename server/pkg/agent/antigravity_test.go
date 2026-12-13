@@ -25,7 +25,7 @@ func TestBuildAntigravityArgsBasic(t *testing.T) {
 		"/tmp/agy.log",
 		20*time.Minute,
 		ExecOptions{Cwd: "/work"},
-		false, quietAntigravityLogger(),
+		false, false, quietAntigravityLogger(),
 	)
 
 	want := []string{
@@ -34,7 +34,7 @@ func TestBuildAntigravityArgsBasic(t *testing.T) {
 		"--output-format", "stream-json",
 		"--print-timeout", "20m0s",
 		"--log-file", "/tmp/agy.log",
-		"--add-dir", "/work",
+		"--add-dir", filepath.Clean("/work"),
 	}
 	if !slices.Equal(args, want) {
 		t.Fatalf("buildAntigravityArgs basic mismatch\n got: %v\nwant: %v", args, want)
@@ -52,7 +52,7 @@ func TestBuildAntigravityArgsModel(t *testing.T) {
 		"/tmp/agy.log",
 		20*time.Minute,
 		ExecOptions{Cwd: "/work", Model: "Claude Opus 4.6 (Thinking)"},
-		false, quietAntigravityLogger(),
+		false, false, quietAntigravityLogger(),
 	)
 
 	want := []string{
@@ -62,14 +62,14 @@ func TestBuildAntigravityArgsModel(t *testing.T) {
 		"--model", "Claude Opus 4.6 (Thinking)",
 		"--print-timeout", "20m0s",
 		"--log-file", "/tmp/agy.log",
-		"--add-dir", "/work",
+		"--add-dir", filepath.Clean("/work"),
 	}
 	if !slices.Equal(args, want) {
 		t.Fatalf("buildAntigravityArgs with model mismatch\n got: %v\nwant: %v", args, want)
 	}
 
 	// Empty model must omit the flag entirely so agy resolves its own default.
-	bare := buildAntigravityArgs("hi", "/tmp/agy.log", 0, ExecOptions{}, false, quietAntigravityLogger())
+	bare := buildAntigravityArgs("hi", "/tmp/agy.log", 0, ExecOptions{}, false, false, quietAntigravityLogger())
 	if slices.Contains(bare, "--model") {
 		t.Fatalf("--model must be omitted when opts.Model is empty; got %v", bare)
 	}
@@ -88,7 +88,7 @@ func TestBuildAntigravityArgsNoCapUsesLargePrintTimeout(t *testing.T) {
 		"/tmp/agy.log",
 		0,
 		ExecOptions{Cwd: "/work"},
-		false, quietAntigravityLogger(),
+		false, false, quietAntigravityLogger(),
 	)
 
 	want := []string{
@@ -97,7 +97,7 @@ func TestBuildAntigravityArgsNoCapUsesLargePrintTimeout(t *testing.T) {
 		"--output-format", "stream-json",
 		"--print-timeout", antigravityFormatTimeout(antigravityNoCapPrintTimeout),
 		"--log-file", "/tmp/agy.log",
-		"--add-dir", "/work",
+		"--add-dir", filepath.Clean("/work"),
 	}
 	if !slices.Equal(args, want) {
 		t.Fatalf("buildAntigravityArgs(timeout=0) mismatch\n got: %v\nwant: %v", args, want)
@@ -201,7 +201,7 @@ func TestBuildAntigravityArgsResume(t *testing.T) {
 		"/tmp/agy.log",
 		20*time.Minute,
 		ExecOptions{ResumeSessionID: "b8b263a4-4b2f-4339-acc9-78b248e2b606"},
-		false, quietAntigravityLogger(),
+		false, false, quietAntigravityLogger(),
 	)
 
 	joined := strings.Join(args, " ")
@@ -233,6 +233,7 @@ func TestBuildAntigravityArgsFiltersBlockedCustomArgs(t *testing.T) {
 				"-c",
 				"--conversation", "bad-id",
 				"--model", "sneaky-model", // managed via ExecOptions.Model
+				"--input-format=text",
 				"--output-format", "text",
 				"--dangerously-skip-permissions",
 				"--print-timeout", "1h",
@@ -241,7 +242,7 @@ func TestBuildAntigravityArgsFiltersBlockedCustomArgs(t *testing.T) {
 				"--add-dir", "/extra", // user-added workspace dir should survive
 			},
 		},
-		false, quietAntigravityLogger(),
+		false, false, quietAntigravityLogger(),
 	)
 
 	joined := strings.Join(args, " ")
@@ -252,6 +253,9 @@ func TestBuildAntigravityArgsFiltersBlockedCustomArgs(t *testing.T) {
 		if a == "-p" {
 			pCount++
 		}
+	}
+	if strings.Contains(joined, "--input-format") {
+		t.Errorf("custom input format survived filtering: %v", args)
 	}
 	if pCount != 1 {
 		t.Errorf("expected exactly one -p flag, got args=%v", args)
