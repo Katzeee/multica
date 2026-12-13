@@ -2,6 +2,11 @@ name: Desktop Smoke Build
 
 on:
   workflow_dispatch:
+    inputs:
+      windows_x64_candidate:
+        description: Build an unsigned Windows x64 candidate only, with a runner-local version tag
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -11,11 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            target: linux
-          - os: windows-latest
-            target: win
+        include: ${{ fromJSON(inputs.windows_x64_candidate && '[{"os":"windows-latest","target":"win"}]' || '[{"os":"ubuntu-latest","target":"linux"},{"os":"windows-latest","target":"win"}]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -45,6 +46,15 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      # A fork may not publish the upstream release tags. Both package.mjs
+      # and bundle-cli.mjs derive their version from the local git checkout.
+      - name: Identify the candidate without publishing a tag
+        if: inputs.windows_x64_candidate
+        shell: bash
+        run: |
+          version=$(node -p "require('./apps/desktop/package.json').version")
+          git tag "v${version}-rc.g${GITHUB_SHA:0:12}" "$GITHUB_SHA"
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -52,7 +62,17 @@ jobs:
         working-directory: apps/desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: node scripts/package.mjs --${{ matrix.target }} --x64 --arm64 --publish never
+        run: node scripts/package.mjs --${{ matrix.target }} ${{ inputs.windows_x64_candidate && '--x64' || '--x64 --arm64' }} --publish never
+
+      - name: Record Windows installer digest and source revision
+        if: inputs.windows_x64_candidate
+        shell: pwsh
+        run: |
+          $installer = @(Get-ChildItem apps/desktop/dist -File -Filter *.exe)
+          if ($installer.Count -ne 1) { throw "Expected one Windows x64 installer" }
+          $hash = (Get-FileHash -LiteralPath $installer[0].FullName -Algorithm SHA256).Hash
+          "Source $env:GITHUB_SHA" | Add-Content $env:GITHUB_STEP_SUMMARY
+          "$hash  $($installer[0].Name)" | Tee-Object -FilePath apps/desktop/dist/SHA256SUMS | Add-Content $env:GITHUB_STEP_SUMMARY
 
       - name: Upload Desktop artifacts (${{ matrix.target }})
         uses: actions/upload-artifact@v4
