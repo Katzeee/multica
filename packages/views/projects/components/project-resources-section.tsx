@@ -72,6 +72,8 @@ import { IconButton } from "@multica/ui/components/common/icon-button";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { cn } from "@multica/ui/lib/utils";
 import {
+  canOpenLocalDirectory,
+  getDesktopOS,
   isDesktopShell,
   pickDirectory,
   useLocalDaemonStatus,
@@ -79,6 +81,10 @@ import {
   type LocalDaemonStatus,
   type ValidateLocalDirectoryResult,
 } from "../../platform";
+import {
+  openDirectoryWithFeedback,
+  openProjectDirectoryLabel,
+} from "./use-open-local-directory";
 import {
   LocalDirectoryModeOptions,
   type WorktreeUnavailableReason,
@@ -626,15 +632,21 @@ function ResourceRow({
   );
 }
 
-/** A row's ⋯ menu: one secondary action, then Remove. */
+/** A row's ⋯ menu: optional primary action, copy action, then Remove. */
 function ResourceRowMenu({
   resource,
   name,
+  leadingAction,
   copyLabel,
   copyValue,
 }: {
   resource: ProjectResource;
   name: string;
+  leadingAction?: {
+    icon: React.ReactNode;
+    label: string;
+    onClick: () => void;
+  };
   copyLabel: string;
   copyValue: string;
 }) {
@@ -663,6 +675,12 @@ function ResourceRowMenu({
         {removing ? <Spinner className="size-3" aria-hidden="true" /> : <MoreHorizontal />}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-auto min-w-40">
+        {leadingAction && (
+          <DropdownMenuItem onClick={leadingAction.onClick}>
+            {leadingAction.icon}
+            {leadingAction.label}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={() => void copy()}>
           <Copy className="size-3.5" />
           {copyLabel}
@@ -797,6 +815,22 @@ function LocalFolderRow({
           <ResourceRowMenu
             resource={resource}
             name={display}
+            leadingAction={
+              current && canOpenLocalDirectory()
+                ? {
+                    icon: <FolderOpen className="size-3.5" />,
+                    label: openProjectDirectoryLabel(getDesktopOS(), t),
+                    onClick: () =>
+                      void openDirectoryWithFeedback(path, {
+                        messages: {
+                          notFound: t(($) => $.resources.open_directory_not_found),
+                          notADirectory: t(($) => $.resources.open_directory_not_a_directory),
+                          failed: t(($) => $.resources.open_directory_failed),
+                        },
+                      }),
+                  }
+                : undefined
+            }
             copyLabel={t(($) => $.resources.copy_path)}
             copyValue={path}
           />

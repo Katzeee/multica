@@ -34,6 +34,7 @@ import { CollectionRowMenu } from "../../layout/collection-list";
 import { titleLinkPayload } from "../../common/title-link";
 import { useArchiveProjects, useRestoreProjects } from "./project-archive";
 import { getProjectFoldersExtension } from "../../extensions";
+import { OpenProjectLocalDirectoryMenuItem } from "./use-open-local-directory";
 
 export function DeleteProjectsDialog({
   rows,
@@ -231,6 +232,7 @@ export function ProjectRowActions({
           <ExternalLink className="size-3.5" />
           {tCommon(($) => $.navigation.open_in_new_tab)}
         </DropdownMenuItem>
+        <OpenProjectLocalDirectoryMenuItem projectId={project.id} />
         {ProjectFolderItems && <ProjectFolderItems project={project} />}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={togglePin}>

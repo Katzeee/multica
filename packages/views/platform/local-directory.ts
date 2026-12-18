@@ -31,11 +31,26 @@ export type ValidateLocalDirectoryResult = {
   is_git_repo?: boolean;
 };
 
+export type OpenLocalDirectoryResult = {
+  ok: boolean;
+  reason?:
+    | "not_absolute"
+    | "not_found"
+    | "not_a_directory"
+    | "error"
+    | "unsupported";
+  error?: string;
+};
+
+export type DesktopOS = "macos" | "windows" | "linux" | "unknown";
+
 interface DesktopLocalDirectoryAPI {
+  appInfo?: { os?: DesktopOS };
   pickDirectory?: (defaultPath?: string) => Promise<PickDirectoryResult>;
   validateLocalDirectory?: (
     path: string,
   ) => Promise<ValidateLocalDirectoryResult>;
+  openLocalDirectory?: (path: string) => Promise<OpenLocalDirectoryResult>;
 }
 
 function readDesktopAPI(): DesktopLocalDirectoryAPI | undefined {
@@ -61,10 +76,29 @@ export async function pickDirectory(
   return api.pickDirectory(defaultPath);
 }
 
+export function canOpenLocalDirectory(): boolean {
+  const api = readDesktopAPI();
+  return typeof api?.openLocalDirectory === "function";
+}
+
+export function getDesktopOS(): DesktopOS {
+  const os = readDesktopAPI()?.appInfo?.os;
+  if (os === "macos" || os === "windows" || os === "linux") return os;
+  return "unknown";
+}
+
 export async function validateLocalDirectory(
   path: string,
 ): Promise<ValidateLocalDirectoryResult> {
   const api = readDesktopAPI();
   if (!api?.validateLocalDirectory) return { ok: false, reason: "unsupported" };
   return api.validateLocalDirectory(path);
+}
+
+export async function openLocalDirectory(
+  path: string,
+): Promise<OpenLocalDirectoryResult> {
+  const api = readDesktopAPI();
+  if (!api?.openLocalDirectory) return { ok: false, reason: "unsupported" };
+  return api.openLocalDirectory(path);
 }
