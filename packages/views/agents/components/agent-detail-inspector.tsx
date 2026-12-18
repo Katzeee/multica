@@ -13,6 +13,8 @@ import {
   AGENT_MAX_CONCURRENT_TASKS_MIN,
   agentDescriptionLength,
   isAgentDescriptionWithinLimit,
+  parseFreshSessionIdleMinutes,
+  withFreshSessionIdleMinutes,
 } from "@multica/core/agents";
 import { useConfigStore } from "@multica/core/config";
 import { isImeComposing } from "@multica/core/utils";
@@ -38,6 +40,7 @@ import { ModelPicker } from "./inspector/model-picker";
 import { RuntimePicker } from "./inspector/runtime-picker";
 import { ThinkingSettingField } from "./inspector/thinking-prop-row";
 import { ServiceTierSettingField } from "./inspector/service-tier-setting-field";
+import { FreshSessionIdleField } from "./inspector/fresh-session-idle-field";
 import { useExecutionControls } from "./inspector/use-execution-controls";
 
 interface InspectorProps {
@@ -370,6 +373,19 @@ export function AgentDetailInspector({
                   onSave={(next) => update({ max_concurrent_tasks: next })}
                 />
               </SettingsRow>
+              <FreshSessionIdleField
+                label={t(($) => $.inspector.prop_fresh_session_idle)}
+                value={parseFreshSessionIdleMinutes(agent.runtime_config)}
+                canEdit={canEdit}
+                onChange={(minutes) =>
+                  update({
+                    runtime_config: withFreshSessionIdleMinutes(
+                      agent.runtime_config,
+                      minutes,
+                    ),
+                  })
+                }
+              />
             </SettingsCard>
           </SettingsSection>
 

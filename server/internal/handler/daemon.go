@@ -23,9 +23,9 @@ import (
 	"github.com/multica-ai/multica/server/internal/agentsecret"
 	"github.com/multica-ai/multica/server/internal/analytics"
 	"github.com/multica-ai/multica/server/internal/auth"
+	"github.com/multica-ai/multica/server/internal/connectedapps"
 	"github.com/multica-ai/multica/server/internal/daemonws"
 	"github.com/multica-ai/multica/server/internal/dbreader"
-	"github.com/multica-ai/multica/server/internal/connectedapps"
 	"github.com/multica-ai/multica/server/internal/events"
 	"github.com/multica-ai/multica/server/internal/integrations/lark"
 	"github.com/multica-ai/multica/server/internal/integrations/slack"
@@ -428,8 +428,8 @@ type DaemonRegisterRequest struct {
 	// may have registered under before switching to a persistent UUID. The
 	// handler merges any matching runtime rows into the new row so agents
 	// and tasks keep working without manual intervention.
-	LegacyDaemonIDs []string `json:"legacy_daemon_ids"`
-	DeviceName      string   `json:"device_name"`
+	LegacyDaemonIDs []string                          `json:"legacy_daemon_ids"`
+	DeviceName      string                            `json:"device_name"`
 	CLIVersion      string                            `json:"cli_version"` // multica CLI version
 	LaunchedBy      string                            `json:"launched_by"` // "desktop" when spawned by the Electron app
 	CLITools        map[string]protocol.CLIToolStatus `json:"cli_tools,omitempty"`
@@ -4238,6 +4238,18 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 			// parent's workdir, never its session. A force_fresh task with no
 			// retry lineage still resumes nothing.
 			applyFreshSessionRetryWorkdir(*task, &resp, requestHasClientCapability(r, protocol.DaemonCapabilityCheckoutKeepsWorkV1))
+		} else if task.TriggerCommentID.Valid && !task.RerunOfTaskID.Valid {
+			// Comment-triggered fresh session: drop the prior LLM conversation
+			// while keeping the issue's existing working directory when the
+			// daemon preserves checkout work across fresh sessions.
+			if requestHasClientCapability(r, protocol.DaemonCapabilityCheckoutKeepsWorkV1) {
+				if prior, err := h.Queries.GetLastTaskSession(r.Context(), db.GetLastTaskSessionParams{
+					AgentID: task.AgentID,
+					IssueID: task.IssueID,
+				}); err == nil && prior.WorkDir.Valid {
+					resp.PriorWorkDir = prior.WorkDir.String
+				}
+			}
 		}
 
 		// MUL-8218: a comment edit cancels the affected run and retriggers from

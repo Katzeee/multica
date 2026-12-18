@@ -65,7 +65,7 @@ type CommentResponse struct {
 	ActorSource      *string              `json:"actor_source,omitempty"`
 	ActorSourceLabel *string              `json:"actor_source_label,omitempty"`
 	Reactions        []ReactionResponse   `json:"reactions"`
-	Attachments   []AttachmentResponse `json:"attachments"`
+	Attachments      []AttachmentResponse `json:"attachments"`
 	// Orientation stats — populated only on the roots_only path and omitted in
 	// every other mode, so the default response shape stays byte-identical for
 	// existing callers. ReplyCount is the number of descendants in the thread;
@@ -132,29 +132,29 @@ func commentToResponse(c db.Comment, reactions []ReactionResponse, attachments [
 		attachments = []AttachmentResponse{}
 	}
 	return CommentResponse{
-		ID:             uuidToString(c.ID),
-		IssueID:        uuidToString(c.IssueID),
-		AuthorType:     c.AuthorType,
-		AuthorID:       uuidToString(c.AuthorID),
-		Content:        c.Content,
-		Type:           c.Type,
-		ParentID:       uuidToPtr(c.ParentID),
-		CreatedAt:      timestampToString(c.CreatedAt),
-		UpdatedAt:      timestampToString(c.UpdatedAt),
-		Revision:       c.Revision,
-		ResolvedAt:     timestampToPtr(c.ResolvedAt),
-		ResolvedByType: textToPtr(c.ResolvedByType),
-		ResolvedByID:   uuidToPtr(c.ResolvedByID),
-		PinnedAt:       timestampToPtr(c.PinnedAt),
-		PinnedByType:   textToPtr(c.PinnedByType),
-		PinnedByID:     uuidToPtr(c.PinnedByID),
+		ID:               uuidToString(c.ID),
+		IssueID:          uuidToString(c.IssueID),
+		AuthorType:       c.AuthorType,
+		AuthorID:         uuidToString(c.AuthorID),
+		Content:          c.Content,
+		Type:             c.Type,
+		ParentID:         uuidToPtr(c.ParentID),
+		CreatedAt:        timestampToString(c.CreatedAt),
+		UpdatedAt:        timestampToString(c.UpdatedAt),
+		Revision:         c.Revision,
+		ResolvedAt:       timestampToPtr(c.ResolvedAt),
+		ResolvedByType:   textToPtr(c.ResolvedByType),
+		ResolvedByID:     uuidToPtr(c.ResolvedByID),
+		PinnedAt:         timestampToPtr(c.PinnedAt),
+		PinnedByType:     textToPtr(c.PinnedByType),
+		PinnedByID:       uuidToPtr(c.PinnedByID),
 		SourceTaskID:     uuidToPtr(c.SourceTaskID),
 		DeletedAt:        timestampToPtr(c.DeletedAt),
 		QuickActionID:    uuidToPtr(c.QuickActionID),
 		ActorSource:      textToPtr(c.ActorSource),
 		ActorSourceLabel: textToPtr(c.ActorSourceLabel),
 		Reactions:        reactions,
-		Attachments:    attachments,
+		Attachments:      attachments,
 	}
 }
 
@@ -798,22 +798,22 @@ func (h *Handler) fetchCommentsForList(ctx context.Context, args fetchCommentsAr
 			replies := make([]db.Comment, 0, len(rows))
 			for _, r := range rows {
 				c := db.Comment{
-					ID:             r.ID,
-					IssueID:        r.IssueID,
-					AuthorType:     r.AuthorType,
-					AuthorID:       r.AuthorID,
-					Content:        r.Content,
-					Type:           r.Type,
-					CreatedAt:      r.CreatedAt,
-					UpdatedAt:      r.UpdatedAt,
-					ParentID:       r.ParentID,
-					WorkspaceID:    r.WorkspaceID,
-					ResolvedAt:     r.ResolvedAt,
-					ResolvedByType: r.ResolvedByType,
-					ResolvedByID:   r.ResolvedByID,
-					PinnedAt:       r.PinnedAt,
-					PinnedByType:   r.PinnedByType,
-					PinnedByID:     r.PinnedByID,
+					ID:               r.ID,
+					IssueID:          r.IssueID,
+					AuthorType:       r.AuthorType,
+					AuthorID:         r.AuthorID,
+					Content:          r.Content,
+					Type:             r.Type,
+					CreatedAt:        r.CreatedAt,
+					UpdatedAt:        r.UpdatedAt,
+					ParentID:         r.ParentID,
+					WorkspaceID:      r.WorkspaceID,
+					ResolvedAt:       r.ResolvedAt,
+					ResolvedByType:   r.ResolvedByType,
+					ResolvedByID:     r.ResolvedByID,
+					PinnedAt:         r.PinnedAt,
+					PinnedByType:     r.PinnedByType,
+					PinnedByID:       r.PinnedByID,
 					SourceTaskID:     r.SourceTaskID,
 					QuickActionID:    r.QuickActionID,
 					ActorSource:      r.ActorSource,
@@ -898,22 +898,22 @@ func (h *Handler) fetchCommentsForList(ctx context.Context, args fetchCommentsAr
 		replies := make([]db.Comment, 0, len(rows))
 		for _, r := range rows {
 			c := db.Comment{
-				ID:             r.ID,
-				IssueID:        r.IssueID,
-				AuthorType:     r.AuthorType,
-				AuthorID:       r.AuthorID,
-				Content:        r.Content,
-				Type:           r.Type,
-				CreatedAt:      r.CreatedAt,
-				UpdatedAt:      r.UpdatedAt,
-				ParentID:       r.ParentID,
-				WorkspaceID:    r.WorkspaceID,
-				ResolvedAt:     r.ResolvedAt,
-				ResolvedByType: r.ResolvedByType,
-				ResolvedByID:   r.ResolvedByID,
-				PinnedAt:       r.PinnedAt,
-				PinnedByType:   r.PinnedByType,
-				PinnedByID:     r.PinnedByID,
+				ID:               r.ID,
+				IssueID:          r.IssueID,
+				AuthorType:       r.AuthorType,
+				AuthorID:         r.AuthorID,
+				Content:          r.Content,
+				Type:             r.Type,
+				CreatedAt:        r.CreatedAt,
+				UpdatedAt:        r.UpdatedAt,
+				ParentID:         r.ParentID,
+				WorkspaceID:      r.WorkspaceID,
+				ResolvedAt:       r.ResolvedAt,
+				ResolvedByType:   r.ResolvedByType,
+				ResolvedByID:     r.ResolvedByID,
+				PinnedAt:         r.PinnedAt,
+				PinnedByType:     r.PinnedByType,
+				PinnedByID:       r.PinnedByID,
 				SourceTaskID:     r.SourceTaskID,
 				QuickActionID:    r.QuickActionID,
 				ActorSource:      r.ActorSource,
@@ -992,22 +992,22 @@ func (h *Handler) fetchCommentsForList(ctx context.Context, args fetchCommentsAr
 				continue
 			}
 			comments = append(comments, db.Comment{
-				ID:             r.ID,
-				IssueID:        r.IssueID,
-				AuthorType:     r.AuthorType,
-				AuthorID:       r.AuthorID,
-				Content:        r.Content,
-				Type:           r.Type,
-				CreatedAt:      r.CreatedAt,
-				UpdatedAt:      r.UpdatedAt,
-				ParentID:       r.ParentID,
-				WorkspaceID:    r.WorkspaceID,
-				ResolvedAt:     r.ResolvedAt,
-				ResolvedByType: r.ResolvedByType,
-				ResolvedByID:   r.ResolvedByID,
-				PinnedAt:       r.PinnedAt,
-				PinnedByType:   r.PinnedByType,
-				PinnedByID:     r.PinnedByID,
+				ID:               r.ID,
+				IssueID:          r.IssueID,
+				AuthorType:       r.AuthorType,
+				AuthorID:         r.AuthorID,
+				Content:          r.Content,
+				Type:             r.Type,
+				CreatedAt:        r.CreatedAt,
+				UpdatedAt:        r.UpdatedAt,
+				ParentID:         r.ParentID,
+				WorkspaceID:      r.WorkspaceID,
+				ResolvedAt:       r.ResolvedAt,
+				ResolvedByType:   r.ResolvedByType,
+				ResolvedByID:     r.ResolvedByID,
+				PinnedAt:         r.PinnedAt,
+				PinnedByType:     r.PinnedByType,
+				PinnedByID:       r.PinnedByID,
 				SourceTaskID:     r.SourceTaskID,
 				QuickActionID:    r.QuickActionID,
 				ActorSource:      r.ActorSource,
@@ -1516,11 +1516,12 @@ func keepRootConnected(byID map[string]db.Comment) []db.Comment {
 }
 
 type CreateCommentRequest struct {
-	Content          string   `json:"content"`
-	Type             string   `json:"type"`
-	ParentID         *string  `json:"parent_id"`
-	AttachmentIDs    []string `json:"attachment_ids"`
-	SuppressAgentIDs []string `json:"suppress_agent_ids"`
+	Content            string   `json:"content"`
+	Type               string   `json:"type"`
+	ParentID           *string  `json:"parent_id"`
+	AttachmentIDs      []string `json:"attachment_ids"`
+	SuppressAgentIDs   []string `json:"suppress_agent_ids"`
+	ForceFreshAgentIDs []string `json:"force_fresh_agent_ids"`
 	// SteerTaskIDs are the running turns the author chose to add this comment
 	// to, instead of starting a follow-up run for their agents. A turn that
 	// has ended, or cannot take additional input, is never swapped for another
@@ -1547,11 +1548,12 @@ type CommentTriggerPreviewResponse struct {
 }
 
 type CommentTriggerAgentResponse struct {
-	ID        string  `json:"id"`
-	Name      string  `json:"name"`
-	AvatarURL *string `json:"avatar_url,omitempty"`
-	Source    string  `json:"source"`
-	Reason    string  `json:"reason"`
+	ID                    string  `json:"id"`
+	Name                  string  `json:"name"`
+	AvatarURL             *string `json:"avatar_url,omitempty"`
+	Source                string  `json:"source"`
+	Reason                string  `json:"reason"`
+	LastSessionActivityAt *string `json:"last_session_activity_at,omitempty"`
 }
 
 type commentAgentTriggerSource string
@@ -1573,6 +1575,9 @@ type commentAgentTrigger struct {
 	// from worker context. The worker need not be a squad member. Completion may
 	// replay it only if creation recorded it as a planned input.
 	NonLeaderAgentReply bool
+	// ForceFreshSession starts a fresh LLM session for this triggered run while
+	// preserving the issue's existing working directory when supported.
+	ForceFreshSession bool
 }
 
 type commentTriggerComputeOptions struct {
@@ -1707,10 +1712,63 @@ func (h *Handler) PreviewCommentTriggers(w http.ResponseWriter, r *http.Request)
 		Agents:  make([]CommentTriggerAgentResponse, 0, len(triggers)),
 		Blocked: commentBlockedTargetOutcomes(targets),
 	}
+	lastSessionActivity := h.resolveLastResumableSessionActivityAt(r.Context(), issue.ID, triggers)
 	for _, trigger := range triggers {
-		resp.Agents = append(resp.Agents, h.commentAgentTriggerToResponse(trigger))
+		entry := h.commentAgentTriggerToResponse(trigger)
+		entry.LastSessionActivityAt = lastSessionActivity[uuidToString(trigger.Agent.ID)]
+		resp.Agents = append(resp.Agents, entry)
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+// resolveLastResumableSessionActivityAt reports the last terminal activity
+// timestamp of each agent's resumable session on this issue. Uses
+// GetLastTaskSession so poisoned, retired, and cross-runtime sessions are
+// excluded consistently with ClaimNextTask.
+func (h *Handler) resolveLastResumableSessionActivityAt(ctx context.Context, issueID pgtype.UUID, triggers []commentAgentTrigger) map[string]*string {
+	if len(triggers) == 0 {
+		return nil
+	}
+	out := make(map[string]*string, len(triggers))
+	var issueTasks []db.AgentTaskQueue
+	issueTasksLoaded := false
+	for _, trigger := range triggers {
+		prior, err := h.Queries.GetLastTaskSession(ctx, db.GetLastTaskSessionParams{
+			AgentID: trigger.Agent.ID,
+			IssueID: issueID,
+		})
+		if err != nil || !prior.SessionID.Valid || prior.RuntimeID != trigger.Agent.RuntimeID {
+			continue
+		}
+		var activity time.Time
+		if !issueTasksLoaded {
+			issueTasks, _ = h.Queries.ListTasksByIssue(ctx, issueID)
+			issueTasksLoaded = true
+		}
+		for _, t := range issueTasks {
+			if t.AgentID != trigger.Agent.ID || !t.SessionID.Valid || t.SessionID.String != prior.SessionID.String {
+				continue
+			}
+			var candidate time.Time
+			switch {
+			case t.CompletedAt.Valid:
+				candidate = t.CompletedAt.Time
+			case t.StartedAt.Valid:
+				candidate = t.StartedAt.Time
+			}
+			if !candidate.IsZero() && candidate.After(activity) {
+				activity = candidate
+			}
+		}
+		if activity.IsZero() && prior.StartedAt.Valid {
+			activity = prior.StartedAt.Time
+		}
+		if !activity.IsZero() {
+			ts := activity.UTC().Format(time.RFC3339)
+			out[uuidToString(trigger.Agent.ID)] = &ts
+		}
+	}
+	return out
 }
 
 // taskCoversReplyParent reports whether parentID is a comment this task is
@@ -1810,6 +1868,10 @@ func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	suppressAgentIDs, ok := parseUUIDSliceOrBadRequest(w, req.SuppressAgentIDs, "suppress_agent_ids")
+	if !ok {
+		return
+	}
+	forceFreshAgentIDs, ok := parseUUIDSliceOrBadRequest(w, req.ForceFreshAgentIDs, "force_fresh_agent_ids")
 	if !ok {
 		return
 	}
@@ -2092,7 +2154,7 @@ func (h *Handler) CreateComment(w http.ResponseWriter, r *http.Request) {
 	// The comment is already saved; a blocked mention must not fail the whole
 	// request. Surface the per-target outcomes so the client can show partial
 	// success instead of a silent no-op (MUL-4525 §2).
-	outcomes, unrouted := h.triggerTasksForComment(r.Context(), issue, comment, parentComment, authorType, authorID, originatorUserID, suppressAgentIDs, steer)
+	outcomes, unrouted := h.triggerTasksForComment(r.Context(), issue, comment, parentComment, authorType, authorID, originatorUserID, suppressAgentIDs, forceFreshAgentIDs, steer)
 	resp.TriggerOutcomes = outcomes
 	if unrouted && delegatedFromTaskID.Valid {
 		// A self-scheduled wakeup also carries a source task. Only hint
@@ -2151,7 +2213,7 @@ func isNoteComment(content string) bool {
 //
 // steer names the running turns the author chose: a recipient whose chosen
 // turn is still running receives this comment there instead of a follow-up run.
-func (h *Handler) triggerTasksForComment(ctx context.Context, issue db.Issue, comment db.Comment, parentComment *db.Comment, actorType, actorID, originatorUserID string, suppressAgentIDs []pgtype.UUID, steer commentSteerRequest) ([]CommentTriggerOutcome, bool) {
+func (h *Handler) triggerTasksForComment(ctx context.Context, issue db.Issue, comment db.Comment, parentComment *db.Comment, actorType, actorID, originatorUserID string, suppressAgentIDs []pgtype.UUID, forceFreshAgentIDs []pgtype.UUID, steer commentSteerRequest) ([]CommentTriggerOutcome, bool) {
 	if isNoteComment(comment.Content) {
 		return nil, false
 	}
@@ -2163,6 +2225,7 @@ func (h *Handler) triggerTasksForComment(ctx context.Context, issue db.Issue, co
 		handoffPlan:             handoffPlan,
 	})
 	triggers = filterSuppressedCommentAgentTriggers(triggers, suppressAgentIDs)
+	triggers = applyForceFreshCommentAgentTriggers(triggers, forceFreshAgentIDs)
 	h.noteBlockedRuntimeTargets(ctx, issue, targets)
 	triggers, steered := h.steerCommentAgentTriggers(ctx, issue, comment, actorType, actorID, originatorUserID, triggers, steer)
 	enqueued := h.enqueueCommentAgentTriggers(ctx, issue, comment.ID, triggers)
@@ -2189,6 +2252,7 @@ func (h *Handler) triggerTasksForComment(ctx context.Context, issue db.Issue, co
 			}
 		}
 		fallback = filterSuppressedCommentAgentTriggers(fallback, suppressAgentIDs)
+		fallback = applyForceFreshCommentAgentTriggers(fallback, forceFreshAgentIDs)
 		fallback, fallbackSteered := h.steerCommentAgentTriggers(ctx, issue, comment, actorType, actorID, originatorUserID, fallback, steer)
 		for agentID, result := range h.enqueueCommentAgentTriggers(ctx, issue, comment.ID, fallback) {
 			enqueued[agentID] = result
@@ -2256,6 +2320,27 @@ func filterSuppressedCommentAgentTriggers(triggers []commentAgentTrigger, suppre
 		filtered = append(filtered, trigger)
 	}
 	return filtered
+}
+
+func applyForceFreshCommentAgentTriggers(triggers []commentAgentTrigger, forceFreshAgentIDs []pgtype.UUID) []commentAgentTrigger {
+	if len(triggers) == 0 || len(forceFreshAgentIDs) == 0 {
+		return triggers
+	}
+	forced := make(map[string]struct{}, len(forceFreshAgentIDs))
+	for _, id := range forceFreshAgentIDs {
+		if id.Valid {
+			forced[uuidToString(id)] = struct{}{}
+		}
+	}
+	if len(forced) == 0 {
+		return triggers
+	}
+	for i := range triggers {
+		if _, ok := forced[uuidToString(triggers[i].Agent.ID)]; ok {
+			triggers[i].ForceFreshSession = true
+		}
+	}
+	return triggers
 }
 
 // commentEnqueueResult is the domain outcome of enqueuing ONE executing agent.
@@ -2816,7 +2901,7 @@ func (h *Handler) enqueueSingleCommentTrigger(ctx context.Context, issue db.Issu
 	switch trigger.Source {
 	case commentTriggerSourceIssueAssignee:
 		if trigger.Squad != nil {
-			if _, err := h.TaskService.EnqueueTaskForSquadLeader(ctx, issue, trigger.Agent.ID, trigger.Squad.ID, triggerCommentID, service.OriginDerived); err != nil {
+			if _, err := h.TaskService.EnqueueTaskForSquadLeaderWithFreshSession(ctx, issue, trigger.Agent.ID, trigger.Squad.ID, triggerCommentID, service.OriginDerived, trigger.ForceFreshSession); err != nil {
 				logCommentEnqueueFailure("enqueue squad leader task failed", err,
 					"issue_id", uuidToString(issue.ID),
 					"squad_id", uuidToString(trigger.Squad.ID),
@@ -2825,7 +2910,7 @@ func (h *Handler) enqueueSingleCommentTrigger(ctx context.Context, issue db.Issu
 			}
 			return nil
 		}
-		if _, err := h.TaskService.EnqueueTaskForIssue(ctx, issue, triggerCommentID); err != nil {
+		if _, err := h.TaskService.EnqueueTaskForIssueWithFreshSession(ctx, issue, triggerCommentID, trigger.ForceFreshSession); err != nil {
 			// EnqueueTaskForIssue now returns ErrDuplicatePendingTask on the
 			// benign duplicate-pending-task race, so use the shared helper that
 			// downgrades that case to debug — matching the squad-leader and
@@ -2836,7 +2921,7 @@ func (h *Handler) enqueueSingleCommentTrigger(ctx context.Context, issue db.Issu
 			return err
 		}
 	case commentTriggerSourceMentionSquadLeader:
-		if _, err := h.TaskService.EnqueueTaskForSquadLeader(ctx, issue, trigger.Agent.ID, trigger.Squad.ID, triggerCommentID, service.OriginNamed); err != nil {
+		if _, err := h.TaskService.EnqueueTaskForSquadLeaderWithFreshSession(ctx, issue, trigger.Agent.ID, trigger.Squad.ID, triggerCommentID, service.OriginNamed, trigger.ForceFreshSession); err != nil {
 			logCommentEnqueueFailure("enqueue squad leader mention task failed", err,
 				"issue_id", uuidToString(issue.ID),
 				"agent_id", uuidToString(trigger.Agent.ID))
@@ -2845,9 +2930,9 @@ func (h *Handler) enqueueSingleCommentTrigger(ctx context.Context, issue db.Issu
 	case commentTriggerSourceMentionAgent:
 		var err error
 		if trigger.Squad != nil {
-			_, err = h.TaskService.EnqueueTaskForSquadLeader(ctx, issue, trigger.Agent.ID, trigger.Squad.ID, triggerCommentID, service.OriginNamed)
+			_, err = h.TaskService.EnqueueTaskForSquadLeaderWithFreshSession(ctx, issue, trigger.Agent.ID, trigger.Squad.ID, triggerCommentID, service.OriginNamed, trigger.ForceFreshSession)
 		} else {
-			_, err = h.TaskService.EnqueueTaskForMention(ctx, issue, trigger.Agent.ID, triggerCommentID, service.OriginNamed)
+			_, err = h.TaskService.EnqueueTaskForMentionWithFreshSession(ctx, issue, trigger.Agent.ID, triggerCommentID, service.OriginNamed, trigger.ForceFreshSession)
 		}
 		if err != nil {
 			logCommentEnqueueFailure("enqueue mention agent task failed", err,
@@ -2863,9 +2948,9 @@ func (h *Handler) enqueueSingleCommentTrigger(ctx context.Context, issue db.Issu
 		// for the thread-parent path. Gating on the source as well would keep
 		// the thread-parent path demoted for no reason (MUL-7006).
 		if trigger.Squad != nil {
-			_, err = h.TaskService.EnqueueTaskForSquadLeader(ctx, issue, trigger.Agent.ID, trigger.Squad.ID, triggerCommentID, service.OriginNamed)
+			_, err = h.TaskService.EnqueueTaskForSquadLeaderWithFreshSession(ctx, issue, trigger.Agent.ID, trigger.Squad.ID, triggerCommentID, service.OriginNamed, trigger.ForceFreshSession)
 		} else {
-			_, err = h.TaskService.EnqueueTaskForThreadParent(ctx, issue, trigger.Agent.ID, triggerCommentID)
+			_, err = h.TaskService.EnqueueTaskForThreadParentWithFreshSession(ctx, issue, trigger.Agent.ID, triggerCommentID, trigger.ForceFreshSession)
 		}
 		if err != nil {
 			logCommentEnqueueFailure("enqueue routed comment agent task failed", err,
@@ -3749,11 +3834,12 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		Content          string    `json:"content"`
-		ContentBase      *string   `json:"content_base,omitempty"`
-		AttachmentIDs    *[]string `json:"attachment_ids"`
-		SuppressAgentIDs []string  `json:"suppress_agent_ids"`
-		ExpectedRevision *int64    `json:"expected_revision,omitempty"`
+		Content            string    `json:"content"`
+		ContentBase        *string   `json:"content_base,omitempty"`
+		AttachmentIDs      *[]string `json:"attachment_ids"`
+		SuppressAgentIDs   []string  `json:"suppress_agent_ids"`
+		ForceFreshAgentIDs []string  `json:"force_fresh_agent_ids"`
+		ExpectedRevision   *int64    `json:"expected_revision,omitempty"`
 	}
 	if !decodeCommentRequest(w, r, &req) {
 		return
@@ -3801,6 +3887,10 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	suppressAgentIDs, ok := parseUUIDSliceOrBadRequest(w, req.SuppressAgentIDs, "suppress_agent_ids")
+	if !ok {
+		return
+	}
+	forceFreshAgentIDs, ok := parseUUIDSliceOrBadRequest(w, req.ForceFreshAgentIDs, "force_fresh_agent_ids")
 	if !ok {
 		return
 	}
@@ -4021,7 +4111,7 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 		}
 
 		h.retriggerCancelledTaskSurvivors(r.Context(), issue, cancelled, existing.ID)
-		outcomes, _ := h.triggerTasksForComment(r.Context(), issue, comment, parentComment, actorType, actorID, h.invokeOriginatorFromRequest(r, actorType, actorID), suppressAgentIDs, commentSteerRequest{})
+		outcomes, _ := h.triggerTasksForComment(r.Context(), issue, comment, parentComment, actorType, actorID, h.invokeOriginatorFromRequest(r, actorType, actorID), suppressAgentIDs, forceFreshAgentIDs, commentSteerRequest{})
 		return outcomes
 	}
 

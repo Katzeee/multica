@@ -910,7 +910,13 @@
       "tooltip_title": "외부 MCP를 통해 작성됨",
       "tooltip_client": "클라이언트: {{client}}",
       "tooltip_view_log": "MCP 로그 보기"
-    }
+    },
+    "recipient_start_fresh": "새 세션 시작",
+    "recipient_start_fresh_desc": "이전 컨텍스트를 이어받지 않고 새 세션을 시작합니다.",
+    "recipient_start_fresh_idle_desc": "마지막 세션이 {{duration}} 전이어서 기본으로 선택되었습니다.",
+    "recipient_idle_minutes_other": "{{count}}분",
+    "recipient_idle_hours_other": "{{count}}시간",
+    "recipient_idle_days_other": "{{count}}일"
   },
   "reply": {
     "recipients_changed": "답글 대상이 변경되었습니다. 받는 사람을 확인한 뒤 다시 보내 주세요.",

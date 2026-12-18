@@ -938,7 +938,16 @@
       "tooltip_title": "Publié via un client MCP externe",
       "tooltip_client": "Client : {{client}}",
       "tooltip_view_log": "Voir le journal MCP"
-    }
+    },
+    "recipient_start_fresh": "Nouvelle session",
+    "recipient_start_fresh_desc": "Démarre une nouvelle session sans reprendre le contexte précédent.",
+    "recipient_start_fresh_idle_desc": "Dernière session il y a {{duration}} — sélectionné par défaut.",
+    "recipient_idle_minutes_one": "{{count}} minute",
+    "recipient_idle_minutes_other": "{{count}} minutes",
+    "recipient_idle_hours_one": "{{count}} heure",
+    "recipient_idle_hours_other": "{{count}} heures",
+    "recipient_idle_days_one": "{{count}} jour",
+    "recipient_idle_days_other": "{{count}} jours"
   },
   "reply": {
     "recipients_changed": "La cible de la réponse a changé. Vérifiez les destinataires avant de réessayer.",

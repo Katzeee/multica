@@ -917,7 +917,16 @@
       "tooltip_title": "Publicado mediante MCP externo",
       "tooltip_client": "Cliente: {{client}}",
       "tooltip_view_log": "Ver registro MCP"
-    }
+    },
+    "recipient_start_fresh": "Iniciar nueva sesión",
+    "recipient_start_fresh_desc": "Inicia una nueva sesión sin reanudar el contexto anterior.",
+    "recipient_start_fresh_idle_desc": "La última sesión fue hace {{duration}}; seleccionado por defecto.",
+    "recipient_idle_minutes_one": "{{count}} minuto",
+    "recipient_idle_minutes_other": "{{count}} minutos",
+    "recipient_idle_hours_one": "{{count}} hora",
+    "recipient_idle_hours_other": "{{count}} horas",
+    "recipient_idle_days_one": "{{count}} día",
+    "recipient_idle_days_other": "{{count}} días"
   },
   "reply": {
     "recipients_changed": "El destino de la respuesta ha cambiado. Revisa los destinatarios antes de volver a enviar.",

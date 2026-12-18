@@ -910,7 +910,13 @@
       "tooltip_title": "通过外部 MCP 写入",
       "tooltip_client": "客户端：{{client}}",
       "tooltip_view_log": "查看对应 MCP 日志"
-    }
+    },
+    "recipient_start_fresh": "开始新会话",
+    "recipient_start_fresh_desc": "不续接上次上下文，开启新会话。",
+    "recipient_start_fresh_idle_desc": "上次会话在 {{duration}} 前，已默认选择开始新会话。",
+    "recipient_idle_minutes_other": "{{count}} 分钟",
+    "recipient_idle_hours_other": "{{count}} 小时",
+    "recipient_idle_days_other": "{{count}} 天"
   },
   "reply": {
     "recipients_changed": "回复目标已变更。重新发送前请先确认接收方。",

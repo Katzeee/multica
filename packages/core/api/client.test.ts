@@ -1678,6 +1678,66 @@ describe("ApiClient", () => {
     ]);
   });
 
+  it("forwards force_fresh_agent_ids on comment writes and parses last_session_activity_at on preview", async () => {
+    const requests: Array<{ url: string; method?: string; body?: BodyInit | null }> = [];
+    const fetchMock = vi.fn().mockImplementation((input: string | URL | Request, init?: RequestInit) => {
+      requests.push({ url: String(input), method: init?.method, body: init?.body });
+      if (String(input).endsWith("/trigger-preview")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              agents: [
+                {
+                  id: "agent-1",
+                  name: "Eru",
+                  source: "issue_assignee",
+                  reason: "",
+                  last_session_activity_at: "2026-12-18T10:00:00Z",
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ id: "comment-1" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const client = new ApiClient("https://api.example.test");
+    const preview = await client.previewCommentTriggers("issue-1", "hello");
+    expect(preview.agents[0]?.last_session_activity_at).toBe("2026-12-18T10:00:00Z");
+
+    await client.createComment("issue-1", "hello", "comment", undefined, undefined, undefined, undefined, ["agent-1"]);
+    await client.updateComment("comment-1", "updated", [], undefined, undefined, undefined, ["agent-1"]);
+
+    expect(requests.slice(1)).toEqual([
+      {
+        url: "https://api.example.test/api/issues/issue-1/comments",
+        method: "POST",
+        body: JSON.stringify({
+          content: "hello",
+          type: "comment",
+          force_fresh_agent_ids: ["agent-1"],
+        }),
+      },
+      {
+        url: "https://api.example.test/api/comments/comment-1",
+        method: "PUT",
+        body: JSON.stringify({
+          content: "updated",
+          attachment_ids: [],
+          force_fresh_agent_ids: ["agent-1"],
+        }),
+      },
+    ]);
+  });
+
   describe("getAttachment", () => {
     it("uses the attachment-owned workspace endpoint for Markdown downloads", async () => {
       const fetchMock = vi.fn().mockResolvedValue(

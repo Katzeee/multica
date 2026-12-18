@@ -103,6 +103,8 @@ export interface CommentTriggerPreviewAgent {
   avatar_url?: string;
   source: CommentTriggerSource | string;
   reason: string;
+  /** Last terminal activity of this agent's resumable session on this issue, if any. */
+  last_session_activity_at?: string | null;
 }
 
 export interface CommentTriggerPreview {

@@ -910,7 +910,13 @@
       "tooltip_title": "透過外部 MCP 寫入",
       "tooltip_client": "用戶端：{{client}}",
       "tooltip_view_log": "檢視對應 MCP 日誌"
-    }
+    },
+    "recipient_start_fresh": "開始新工作階段",
+    "recipient_start_fresh_desc": "不延續上次上下文，開啟新工作階段。",
+    "recipient_start_fresh_idle_desc": "上次工作階段在 {{duration}} 前，已預設選擇開始新工作階段。",
+    "recipient_idle_minutes_other": "{{count}} 分鐘",
+    "recipient_idle_hours_other": "{{count}} 小時",
+    "recipient_idle_days_other": "{{count}} 天"
   },
   "reply": {
     "recipients_changed": "回覆目標已變更。請重新確認收件者後再傳送。",

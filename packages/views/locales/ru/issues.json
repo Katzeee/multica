@@ -993,7 +993,22 @@
       "tooltip_title": "Опубликовано через внешний MCP",
       "tooltip_client": "Клиент: {{client}}",
       "tooltip_view_log": "Открыть журнал MCP"
-    }
+    },
+    "recipient_start_fresh": "Начать новую сессию",
+    "recipient_start_fresh_desc": "Начинает новую сессию без продолжения предыдущего контекста.",
+    "recipient_start_fresh_idle_desc": "Последняя сессия была {{duration}} назад — выбрано по умолчанию.",
+    "recipient_idle_minutes_one": "{{count}} минуту",
+    "recipient_idle_minutes_few": "{{count}} минуты",
+    "recipient_idle_minutes_many": "{{count}} минут",
+    "recipient_idle_minutes_other": "{{count}} минут",
+    "recipient_idle_hours_one": "{{count}} час",
+    "recipient_idle_hours_few": "{{count}} часа",
+    "recipient_idle_hours_many": "{{count}} часов",
+    "recipient_idle_hours_other": "{{count}} часов",
+    "recipient_idle_days_one": "{{count}} день",
+    "recipient_idle_days_few": "{{count}} дня",
+    "recipient_idle_days_many": "{{count}} дней",
+    "recipient_idle_days_other": "{{count}} дней"
   },
   "reply": {
     "recipients_changed": "Адресат ответа изменился. Проверьте получателей перед повторной отправкой.",

@@ -100,6 +100,8 @@ export type RecipientAction =
   | "restart"
   /** Normal trigger for an idle recipient, or one whose run is still queued. */
   | "start"
+  /** Start a fresh LLM session without resuming the prior session context. */
+  | "start_fresh"
   /** Post without triggering this recipient. */
   | "skip";
 
@@ -110,10 +112,17 @@ export interface RecipientActionOptions {
   canRestart: boolean;
   /** Steer by default. The composer sets this for the running turn's own thread. */
   steerByDefault: boolean;
+  /** True when the agent has a resumable prior session on this issue. */
+  canStartFresh?: boolean;
+  /** True when the agent's idle threshold elapsed so fresh session is pre-selected. */
+  freshByDefault?: boolean;
 }
 
 export function recipientActions(state: AgentRunState, opts: RecipientActionOptions): RecipientAction[] {
-  if (state.kind === "idle" || state.kind === "queued") return ["start", "skip"];
+  if (state.kind === "idle") {
+    return opts.canStartFresh ? ["start", "start_fresh", "skip"] : ["start", "skip"];
+  }
+  if (state.kind === "queued") return ["start", "skip"];
   const actions: RecipientAction[] = [];
   if (state.kind === "running" && state.steerable && opts.canSteer) actions.push("steer");
   actions.push("after_run");
@@ -130,12 +139,17 @@ export function resolveRecipientAction(
 ): RecipientAction {
   const actions = recipientActions(state, opts);
   if (chosen && actions.includes(chosen)) return chosen;
+  if (state.kind === "idle" && opts.freshByDefault && actions.includes("start_fresh")) {
+    return "start_fresh";
+  }
   if (opts.steerByDefault && actions.includes("steer")) return "steer";
   return actions.find((action) => action !== "steer")!;
 }
 
 export interface RecipientRouting {
   suppressAgentIds: string[];
+  /** Agents explicitly set to start a fresh LLM session on this comment. */
+  forceFreshAgentIds: string[];
   /** The exact running turns chosen: a turn that ends first is never swapped for another. */
   steerTaskIds: string[];
   /** Turns to stop before the comment is posted, so it starts a fresh run. */
@@ -145,9 +159,15 @@ export interface RecipientRouting {
 export function recipientRouting(
   recipients: readonly { agentId: string; action: RecipientAction; state: AgentRunState }[],
 ): RecipientRouting {
-  const routing: RecipientRouting = { suppressAgentIds: [], steerTaskIds: [], restartTaskIds: [] };
+  const routing: RecipientRouting = {
+    suppressAgentIds: [],
+    forceFreshAgentIds: [],
+    steerTaskIds: [],
+    restartTaskIds: [],
+  };
   for (const { agentId, action, state } of recipients) {
     if (action === "skip") routing.suppressAgentIds.push(agentId);
+    else if (action === "start_fresh") routing.forceFreshAgentIds.push(agentId);
     else if (action === "steer" && state.kind === "running") routing.steerTaskIds.push(state.task.id);
     else if (action === "restart" && state.kind !== "idle") routing.restartTaskIds.push(state.task.id);
   }

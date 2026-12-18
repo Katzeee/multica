@@ -167,7 +167,8 @@
     "rename_title": "重新命名 AI 代理",
     "rename_required": "名稱必填",
     "description_placeholder": "這個 AI 代理做什麼？",
-    "cancel": "取消"
+    "cancel": "取消",
+    "prop_fresh_session_idle": "閒置自動開啟新工作階段"
   },
   "overview": {
     "attention_queued_other": "執行時不可用，當前有 {{count}} 次執行正在排隊。"
@@ -228,7 +229,12 @@
     "service_tier_standard_description": "明確使用標準速度和標準用量",
     "service_tier_tooltip": "速度 · {{value}}",
     "service_tier_clear": "執行時預設",
-    "service_tier_clear_title": "清除速度覆蓋，交由本地 Codex 配置決定"
+    "service_tier_clear_title": "清除速度覆蓋，交由本地 Codex 配置決定",
+    "fresh_session_idle_off": "關閉",
+    "fresh_session_idle_tooltip": "閒置自動開啟新工作階段：{{value}}",
+    "fresh_session_idle_minutes_other": "{{count}} 分鐘",
+    "fresh_session_idle_hours_other": "{{count}} 小時",
+    "fresh_session_idle_days_other": "{{count}} 天"
   },
   "model_dropdown": {
     "label": "模型",

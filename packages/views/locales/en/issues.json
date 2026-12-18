@@ -938,7 +938,16 @@
       "tooltip_title": "Posted via external MCP",
       "tooltip_client": "Client: {{client}}",
       "tooltip_view_log": "View MCP log"
-    }
+    },
+    "recipient_start_fresh": "Start new session",
+    "recipient_start_fresh_desc": "Starts a new session without resuming prior context.",
+    "recipient_start_fresh_idle_desc": "Last session was {{duration}} ago — selected by default.",
+    "recipient_idle_minutes_one": "{{count}} minute",
+    "recipient_idle_minutes_other": "{{count}} minutes",
+    "recipient_idle_hours_one": "{{count}} hour",
+    "recipient_idle_hours_other": "{{count}} hours",
+    "recipient_idle_days_one": "{{count}} day",
+    "recipient_idle_days_other": "{{count}} days"
   },
   "reply": {
     "recipients_changed": "Reply target changed. Review the recipients before sending again.",

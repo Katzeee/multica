@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import {
+  parseFreshSessionIdleMinutes,
+  sessionIdleMs,
+  shouldDefaultFreshSession,
+} from "@multica/core/agents";
 import { issueTasksOptions } from "@multica/core/issues/queries";
 import { useCommentComposerStore } from "@multica/core/issues/stores";
 import {
@@ -13,17 +18,26 @@ import {
   type RecipientAction,
   type RecipientRouting,
 } from "@multica/core/issues/run-steering";
-import type { AgentTask, CommentTriggerPreviewAgent } from "@multica/core/types";
+import { useCurrentWorkspace } from "@multica/core/paths";
+import { agentListOptions } from "@multica/core/workspace/queries";
+import type { Agent, AgentTask, CommentTriggerPreviewAgent } from "@multica/core/types";
 
 const NO_TASKS: AgentTask[] = [];
+const NO_AGENTS: Agent[] = [];
 const ACTIVE_STATUSES = new Set<AgentTask["status"]>(["queued", "deferred", "dispatched", "waiting_local_directory", "running"]);
 const NO_CHOICES: Record<string, RecipientAction> = {};
+// Cap single setTimeout delay to stay within signed 32-bit timer limits (~24.8d).
+const MAX_TIMER_MS = 2_147_483_000;
 
 export interface RecipientEntry {
   agent: CommentTriggerPreviewAgent;
   state: AgentRunState;
   action: RecipientAction;
   actions: RecipientAction[];
+  /** True when the agent's configured idle threshold elapsed so fresh session is the default. */
+  freshByDefault?: boolean;
+  /** Elapsed idle milliseconds since the last resumable session activity, if known. */
+  idleMs?: number | null;
 }
 
 /**
@@ -61,6 +75,49 @@ export function useRecipientActions({
     enabled: !!issueId && agents.length > 0,
     select: selectActive,
   });
+
+  const wsId = useCurrentWorkspace()?.id ?? "";
+  const selectWorkspaceAgents = useCallback((all: Agent[]) => {
+    const ids = new Set(agentKey.split(","));
+    return all.filter((agent) => ids.has(agent.id));
+  }, [agentKey]);
+  const { data: workspaceAgents = NO_AGENTS } = useQuery({
+    ...agentListOptions(wsId),
+    enabled: wsId !== "" && agents.length > 0,
+    select: selectWorkspaceAgents,
+  });
+
+  const idleMinutesByAgent = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const agent of workspaceAgents) {
+      const minutes = parseFreshSessionIdleMinutes(agent.runtime_config);
+      if (minutes !== null) map.set(agent.id, minutes);
+    }
+    return map;
+  }, [workspaceAgents]);
+
+  // Re-evaluate once when the earliest configured idle threshold is crossed
+  // while the composer stays open; user-locked choices remain untouched.
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    let soonestRemaining = Infinity;
+    const currentNow = Date.now();
+    for (const agent of agents) {
+      const threshold = idleMinutesByAgent.get(agent.id);
+      if (!threshold || !agent.last_session_activity_at) continue;
+      const elapsed = sessionIdleMs(agent.last_session_activity_at, currentNow);
+      if (elapsed === null) continue;
+      const remaining = threshold * 60_000 - elapsed;
+      if (remaining > 0 && remaining < soonestRemaining) {
+        soonestRemaining = remaining;
+      }
+    }
+    if (!Number.isFinite(soonestRemaining)) return;
+    const delay = Math.min(MAX_TIMER_MS, Math.max(500, soonestRemaining + 500));
+    const timer = window.setTimeout(() => setNowMs(Date.now()), delay);
+    return () => window.clearTimeout(timer);
+  }, [agents, idleMinutesByAgent, nowMs]);
+
   // The personal default can turn steering off for every composer; it only
   // decides what happens without a per-message choice.
   const steerWithoutChoice = useCommentComposerStore((s) => s.runningAgentReply !== "after_run");
@@ -83,20 +140,34 @@ export function useRecipientActions({
     });
   }, [agents]);
 
-  const recipients = useMemo<RecipientEntry[]>(() => agents.map((agent) => {
-    const state = agentRunState(tasks, agent.id);
-    const opts = {
-      canSteer: allowSteer,
-      canRestart: allowSteer,
-      steerByDefault: state.kind === "running" && steerByDefault(state.task),
-    };
-    return {
-      agent,
-      state,
-      action: resolveRecipientAction(state, chosen[agent.id], opts),
-      actions: recipientActions(state, opts),
-    };
-  }), [agents, tasks, chosen, allowSteer, steerByDefault]);
+  const recipients = useMemo<RecipientEntry[]>(() => {
+    const referenceNow = Math.max(nowMs, Date.now());
+    return agents.map((agent) => {
+      const state = agentRunState(tasks, agent.id);
+      const canStartFresh = Boolean(agent.last_session_activity_at);
+      const idleMinutes = idleMinutesByAgent.get(agent.id) ?? null;
+      const idleMs = sessionIdleMs(agent.last_session_activity_at, referenceNow);
+      const freshByDefault =
+        state.kind === "idle" &&
+        canStartFresh &&
+        shouldDefaultFreshSession(agent.last_session_activity_at, idleMinutes, referenceNow);
+      const opts = {
+        canSteer: allowSteer,
+        canRestart: allowSteer,
+        steerByDefault: state.kind === "running" && steerByDefault(state.task),
+        canStartFresh,
+        freshByDefault,
+      };
+      return {
+        agent,
+        state,
+        action: resolveRecipientAction(state, chosen[agent.id], opts),
+        actions: recipientActions(state, opts),
+        freshByDefault,
+        idleMs,
+      };
+    });
+  }, [agents, tasks, chosen, allowSteer, steerByDefault, idleMinutesByAgent, nowMs]);
 
   const setAction = useCallback((agentId: string, action: RecipientAction) => {
     setChosen((prev) => (prev[agentId] === action ? prev : { ...prev, [agentId]: action }));
