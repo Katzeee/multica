@@ -398,6 +398,11 @@ function CommentInput({
           tabIndex={0}
           aria-label={placeholder}
           className="flex-1 min-h-0 cursor-text px-3 py-2"
+          onMouseDown={(e) => {
+            // Activate on pointer-down so sticky bottom toolbar expansion cannot
+            // shift the shell out from under the pointer before mouseup/click.
+            if (e.button === 0) lazy.activate();
+          }}
           onClick={() => lazy.activate()}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
