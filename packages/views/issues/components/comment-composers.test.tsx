@@ -676,6 +676,25 @@ describe("comment composers", () => {
     expect(shell.className).not.toContain("h-[60vh]");
   });
 
+  it("activates lazy reply and comment shells on primary mousedown even if layout shifts before click", () => {
+    const { unmount } = renderReplyInput();
+    const replyShell = screen.getByTestId("reply-composer-shell");
+    fireEvent.mouseDown(replyShell, { button: 2 });
+    expect(screen.queryByTestId("editor")).not.toBeInTheDocument();
+
+    fireEvent.mouseDown(replyShell, { button: 0 });
+    expect(screen.getByTestId("editor")).toBeInTheDocument();
+    unmount();
+
+    renderCommentInput();
+    const commentShell = screen.getByTestId("comment-composer-shell");
+    fireEvent.mouseDown(commentShell, { button: 2 });
+    expect(screen.queryByTestId("editor")).not.toBeInTheDocument();
+
+    fireEvent.mouseDown(commentShell, { button: 0 });
+    expect(screen.getByTestId("editor")).toBeInTheDocument();
+  });
+
   it("makes room for recipients a pending annotation previews while the reply is empty", async () => {
     apiListTasksByIssue.mockResolvedValue([]);
     apiPreviewCommentTriggers.mockResolvedValue({

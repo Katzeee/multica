@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { UI_MOTION_DURATION } from "@multica/ui/lib/motion";
+import { useReducedMotion } from "@multica/core/appearance";
+import { UI_EASE_OUT_CSS, UI_MOTION_DURATION } from "@multica/ui/lib/motion";
 import { revealElement } from "./use-run-comment-motion";
 import { CheckCircle2, ChevronRight, ChevronUp, CornerUpLeft, ListChevronsDownUp, Copy, Link2, Loader2, MessageSquare, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, RotateCcw, SmilePlus, Trash2 } from "@multica/ui/icons";
 import { toast } from "sonner";
@@ -82,6 +83,8 @@ const highlightedCommentBackgroundClass =
   "bg-[color-mix(in_srgb,var(--card)_95%,var(--brand)_5%)]";
 const stickyHeaderFadeClass =
   "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-1 after:bg-[inherit] after:[mask-image:linear-gradient(to_bottom,#000,transparent)] after:[-webkit-mask-image:linear-gradient(to_bottom,#000,transparent)]";
+const stickyReplyFadeClass =
+  "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-gradient-to-t before:from-card before:to-transparent";
 
 function StickyHeaderShell({
   className,
@@ -197,6 +200,10 @@ interface CommentCardProps {
   latestCommentId?: string;
   /** ID of the deep-link / Inbox target comment (only passed when inside this thread). */
   deepLinkTargetId?: string;
+  /** Pin this thread's reply box to the bottom of the scroll viewport while reading a long thread. */
+  stickyReply?: boolean;
+  /** Play a subtle entrance glide only when pinning from below the viewport fold. */
+  stickyReplyEnterFromOffscreen?: boolean;
 }
 
 // Shared delete confirmation dialog
@@ -1409,6 +1416,8 @@ function CommentCardImpl({
   highlightedCommentId,
   latestCommentId,
   deepLinkTargetId,
+  stickyReply = false,
+  stickyReplyEnterFromOffscreen = false,
 }: CommentCardProps) {
   const { t } = useT("issues");
   const locale = useLocale();
@@ -1484,6 +1493,25 @@ function CommentCardImpl({
   const [reactionOpen, setReactionOpen] = useState(false);
   const afterClose = useAfterMenuClose();
   const replyBoxRef = useRef<ReplyInputHandle>(null);
+  const replyContainerRef = useRef<HTMLDivElement>(null);
+  const prevStickyReplyRef = useRef(stickyReply);
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const wasSticky = prevStickyReplyRef.current;
+    prevStickyReplyRef.current = stickyReply;
+    if (!stickyReply || wasSticky || !stickyReplyEnterFromOffscreen || reduceMotion) return;
+    const el = replyContainerRef.current;
+    if (!el || typeof el.animate !== "function") return;
+    const anim = el.animate(
+      [
+        { opacity: 0, transform: "translateY(8px)" },
+        { opacity: 1, transform: "translateY(0px)" },
+      ],
+      { duration: UI_MOTION_DURATION.fast * 1000, easing: UI_EASE_OUT_CSS },
+    );
+    return () => anim.cancel();
+  }, [stickyReply, stickyReplyEnterFromOffscreen, reduceMotion]);
   const revealReplyBox = () => {
     if (replyFolded) onResolvedExpandChange?.(entry.id, true);
     if (!open) toggleCollapse(issueId, entry.id);
@@ -1686,6 +1714,7 @@ function CommentCardImpl({
       data-mc="comment"
       data-author-type={entry.actor_type}
       data-optimistic-status={entry.optimistic_status}
+      data-sticky-reply-thread={open && !isOptimisticEntry && !replyFolded ? entry.id : undefined}
       ref={cardRef}
       {...annotation.captureProps}
       className={cn(
@@ -2060,12 +2089,20 @@ function CommentCardImpl({
               {renderRows()}
 
               {/* Reply input */}
-              <div className="border-t border-border/50 px-4 max-md:px-3 py-2.5">
+              <div
+                ref={replyContainerRef}
+                data-sticky-reply-input={stickyReply || undefined}
+                className={cn(
+                  "border-t border-border/50 px-4 max-md:px-3 py-2.5",
+                  stickyReply && cn("sticky bottom-0 z-20 bg-card", stickyReplyFadeClass),
+                )}
+              >
                 <ReplyInput
                   handleRef={replyBoxRef}
                   issueId={issueId}
                   parentId={replyTargetId}
                   targetMissing={replyTargetMissing}
+                  sticky={stickyReply}
                   annotationComposer={annotation.composer}
                   placeholder={t(($) => $.reply.placeholder)}
                   size="sm"
