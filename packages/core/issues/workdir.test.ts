@@ -2,7 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { AgentTask } from "../types/agent";
-import { resolveWorkdirCopyTarget } from "./workdir";
+import type { ProjectResource } from "../types/project";
+import {
+  findLocalDirectoryPath,
+  resolveLocalIssueDirectoryTarget,
+  resolveWorkdirCopyTarget,
+} from "./workdir";
 
 const terminalStatuses = ["completed", "failed", "cancelled"] as const;
 
@@ -119,6 +124,177 @@ describe("resolveWorkdirCopyTarget", () => {
       resolveWorkdirCopyTarget([
         task("completed", "2026-08-18T10:00:00Z"),
       ]),
+    ).toBeUndefined();
+  });
+});
+
+function localResource(daemonId: string, localPath: string): ProjectResource {
+  return {
+    id: `res-${daemonId}`,
+    project_id: "p1",
+    workspace_id: "ws1",
+    resource_type: "local_directory",
+    resource_ref: {
+      daemon_id: daemonId,
+      local_path: localPath,
+      label: "repo",
+      execution_mode: "worktree",
+    },
+    label: null,
+    position: 0,
+    created_by: null,
+    created_at: "2026-08-18T00:00:00Z",
+  };
+}
+
+describe("findLocalDirectoryPath", () => {
+  it("returns the matching daemon's local_path and ignores other daemons", () => {
+    const resources = [
+      localResource("daemon-other", "/other/repo"),
+      localResource("daemon-local", "D:\\codes\\multica"),
+    ];
+    expect(findLocalDirectoryPath(resources, "daemon-local")).toBe("D:\\codes\\multica");
+    expect(findLocalDirectoryPath(resources, "daemon-missing")).toBeUndefined();
+    expect(findLocalDirectoryPath(resources, null)).toBeUndefined();
+  });
+});
+
+describe("resolveLocalIssueDirectoryTarget", () => {
+  const runtimes = [
+    { id: "rt-local", daemon_id: "daemon-local" },
+    { id: "rt-remote", daemon_id: "daemon-remote" },
+  ];
+  const projectResources = [localResource("daemon-local", "D:\\codes\\multica")];
+
+  it("prefers a live local worktree and keeps project directory as fallback", () => {
+    expect(
+      resolveLocalIssueDirectoryTarget({
+        tasks: [
+          {
+            ...task("running", "2026-08-18T10:00:00Z", "D:\\codes\\multica-wt\\issue-1"),
+            runtime_id: "rt-local",
+          },
+        ],
+        runtimes,
+        projectResources,
+        localDaemonId: "daemon-local",
+      }),
+    ).toEqual({
+      path: "D:\\codes\\multica-wt\\issue-1",
+      kind: "task_workdir",
+      fallbackProjectPath: "D:\\codes\\multica",
+    });
+  });
+
+  it("keeps a preserved terminal worktree on task_workdir", () => {
+    expect(
+      resolveLocalIssueDirectoryTarget({
+        tasks: [
+          {
+            ...task("completed", "2026-08-18T10:00:00Z", "D:\\codes\\multica-wt\\issue-1"),
+            runtime_id: "rt-local",
+          },
+        ],
+        runtimes,
+        projectResources,
+        localDaemonId: "daemon-local",
+      }),
+    ).toEqual({
+      path: "D:\\codes\\multica-wt\\issue-1",
+      kind: "task_workdir",
+      fallbackProjectPath: "D:\\codes\\multica",
+    });
+  });
+
+  it("returns project_directory after a finalized worktree reports durable_work_dir", () => {
+    expect(
+      resolveLocalIssueDirectoryTarget({
+        tasks: [
+          {
+            ...task(
+              "completed",
+              "2026-08-18T10:00:00Z",
+              "D:\\codes\\multica-wt\\issue-1",
+              "D:\\codes\\multica",
+            ),
+            runtime_id: "rt-local",
+          },
+        ],
+        runtimes,
+        projectResources,
+        localDaemonId: "daemon-local",
+      }),
+    ).toEqual({
+      path: "D:\\codes\\multica",
+      kind: "project_directory",
+    });
+  });
+
+  it("classifies in_place tasks matching the project folder (slash/case-insensitively) as project_directory", () => {
+    expect(
+      resolveLocalIssueDirectoryTarget({
+        tasks: [
+          {
+            ...task("completed", "2026-08-18T10:00:00Z", "d:/codes/multica/"),
+            runtime_id: "rt-local",
+          },
+        ],
+        runtimes,
+        projectResources,
+        localDaemonId: "daemon-local",
+      }),
+    ).toEqual({
+      path: "d:/codes/multica/",
+      kind: "project_directory",
+    });
+  });
+
+  it("ignores tasks that ran on another machine and falls back to this machine's project directory", () => {
+    expect(
+      resolveLocalIssueDirectoryTarget({
+        tasks: [
+          {
+            ...task("running", "2026-08-18T10:00:00Z", "/remote/mac/worktree"),
+            runtime_id: "rt-remote",
+          },
+        ],
+        runtimes,
+        projectResources,
+        localDaemonId: "daemon-local",
+      }),
+    ).toEqual({
+      path: "D:\\codes\\multica",
+      kind: "project_directory",
+    });
+  });
+
+  it("falls back to project directory when no tasks have run yet", () => {
+    expect(
+      resolveLocalIssueDirectoryTarget({
+        tasks: [],
+        runtimes,
+        projectResources,
+        localDaemonId: "daemon-local",
+      }),
+    ).toEqual({
+      path: "D:\\codes\\multica",
+      kind: "project_directory",
+    });
+  });
+
+  it("returns undefined without a local daemon ID", () => {
+    expect(
+      resolveLocalIssueDirectoryTarget({
+        tasks: [
+          {
+            ...task("running", "2026-08-18T10:00:00Z", "D:\\codes\\multica-wt\\issue-1"),
+            runtime_id: "rt-local",
+          },
+        ],
+        runtimes,
+        projectResources,
+        localDaemonId: null,
+      }),
     ).toBeUndefined();
   });
 });

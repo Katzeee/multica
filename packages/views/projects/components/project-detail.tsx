@@ -83,6 +83,7 @@ import {
 } from "./project-archive";
 import { PageHeader, PAGE_GUTTER } from "../../layout/page-header";
 import { OBJECT_PAGE_BODY } from "../../layout/object-page";
+import { OpenProjectLocalDirectoryMenuItem } from "./use-open-local-directory";
 
 export const PROJECT_DETAIL_LAYOUT_ID = "multica_project_detail_layout";
 
@@ -526,6 +527,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         <Type className="h-3.5 w-3.5" />
         {t(($) => $.detail.copy_title_as_link)}
       </DropdownMenuItem>
+      <OpenProjectLocalDirectoryMenuItem projectId={project.id} />
       <DropdownMenuItem onClick={() => {
         if (isPinned) {
           deletePinMut.mutate({ itemType: "project", itemId: projectId });

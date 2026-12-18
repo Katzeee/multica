@@ -9,11 +9,14 @@ const state = vi.hoisted(() => ({
   resources: [] as unknown[],
   runtimes: [] as unknown[],
   desktop: true,
+  desktopOS: "windows" as "macos" | "windows" | "linux" | "unknown",
+  canOpen: true,
   daemon: { daemonId: "daemon-1" as string | null, deviceName: "MacBook" as string | null, running: true },
   createMock: vi.fn(),
   updateMock: vi.fn(),
   pickDirectory: vi.fn(),
   validateLocalDirectory: vi.fn(),
+  openLocalDirectory: vi.fn(),
   copyText: vi.fn(),
 }));
 
@@ -91,7 +94,10 @@ vi.mock("@multica/core/paths", () => ({
   useCurrentWorkspace: () => ({ id: "workspace-1", slug: "ws", repos: [] }),
 }));
 vi.mock("../../platform/local-directory", () => ({
+  canOpenLocalDirectory: () => state.desktop && state.canOpen,
+  getDesktopOS: () => state.desktopOS,
   isDesktopShell: () => state.desktop,
+  openLocalDirectory: state.openLocalDirectory,
   pickDirectory: state.pickDirectory,
   validateLocalDirectory: state.validateLocalDirectory,
 }));
@@ -137,6 +143,9 @@ beforeEach(() => {
   state.updateMock.mockReset().mockResolvedValue({});
   state.pickDirectory.mockReset();
   state.validateLocalDirectory.mockReset();
+  state.openLocalDirectory.mockReset().mockResolvedValue({ ok: true });
+  state.canOpen = true;
+  state.desktopOS = "windows";
   state.copyText.mockReset().mockResolvedValue(true);
 });
 
@@ -381,5 +390,24 @@ describe("ProjectResourcesSection — local folders", () => {
     fireEvent.click(screen.getAllByRole("radio")[1]!);
 
     expect(await screen.findByText("daemon is too old for parallel runs")).toBeInTheDocument();
+  });
+
+  it("offers Open in Explorer in the row menu only for this computer's folder", async () => {
+    state.resources = [
+      folder("local-repo", "daemon-1"),
+      folder("remote-repo", "daemon-2"),
+    ];
+    renderWithI18n(<ProjectResourcesSection projectId="p1" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Actions for local-repo" }));
+    const openItem = await screen.findByRole("menuitem", { name: strings.open_in_explorer });
+    fireEvent.click(openItem);
+    await waitFor(() =>
+      expect(state.openLocalDirectory).toHaveBeenCalledWith("/Users/dev/work/local-repo"),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Actions for remote-repo" }));
+    await screen.findByRole("menuitem", { name: strings.copy_path });
+    expect(screen.queryByRole("menuitem", { name: strings.open_in_explorer })).not.toBeInTheDocument();
   });
 });
