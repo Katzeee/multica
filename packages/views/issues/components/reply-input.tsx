@@ -77,6 +77,8 @@ interface ReplyInputProps {
    *  enclosing CommentCard may unmount on scroll-out. */
   draftKey?: CommentDraftKey;
   targetMissing?: boolean;
+  /** True while this reply box is pinned to the bottom of the scroll viewport. */
+  sticky?: boolean;
   onEditAnnotation?: (id: string) => boolean;
   annotationComposer?: AnnotationComposerSlot;
   /** Whether a running turn takes this reply by default: true for the turn
@@ -104,6 +106,7 @@ function ReplyInput({
   onEditAnnotation,
   annotationComposer,
   targetMissing = false,
+  sticky = false,
   steerByDefault = NEVER_STEER_BY_DEFAULT,
 }: ReplyInputProps) {
   const { t } = useT("issues");
@@ -383,6 +386,7 @@ function ReplyInput({
         <div
           className={cn(
             "min-w-0 flex-1 min-h-0 overflow-y-auto",
+            sticky && "max-h-[40vh]",
             submitting && "pointer-events-none opacity-60",
             !lazy.ready && "hidden",
           )}

@@ -71,6 +71,7 @@ import { AvatarGroup, AvatarGroupCount } from "@multica/ui/components/ui/avatar"
 import { ActorAvatar } from "../../common/actor-avatar";
 import { ActionShortcutKeycaps } from "../../common/shortcut-keycaps";
 import { ComposerDock, JumpToLatestButton } from "./composer-dock";
+import { useStickyThreadReply } from "./use-sticky-thread-reply";
 import { InboxIssueActions, IssueBarActions } from "./inbox-issue-actions";
 import { useInboxSelectionStore, type InboxTransitionDirection } from "@multica/core/inbox/selection-store";
 import { useReducedMotion } from "@multica/core/appearance";
@@ -1870,6 +1871,13 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   // the whole history to search its DOM blocked the page for seconds.
   const virtuosoRef = useRef<VirtuosoHandle>(null);
   const virtualTimelineRef = useRef<HTMLDivElement>(null);
+  const stickyThreadReply = useStickyThreadReply({
+    enabled: stickyComposer,
+    scrollContainerEl,
+    timelineRef: virtualTimelineRef,
+    composerRef,
+  });
+  const hideBottomComposer = stickyComposer && stickyThreadReply.hideBottomComposer;
   const collapsedThreadIds = useCommentCollapseStore((s) => s.collapsedByIssue[id] ?? EMPTY_COLLAPSED_IDS);
   const findUnits = useMemo(() => {
     let built: TimelineFindUnit[] | null = null;
@@ -3760,6 +3768,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             highlightedCommentId={highlightedId}
             latestCommentId={threadContainsComment(item.id, cardReplies, latestCommentId) ? latestCommentId ?? undefined : undefined}
             deepLinkTargetId={threadContainsComment(item.id, cardReplies, highlightTargetId) ? highlightTargetId : undefined}
+            stickyReply={stickyComposer && stickyThreadReply.stickyThreadId === item.id}
+            stickyReplyEnterFromOffscreen={stickyComposer && stickyThreadReply.stickyThreadId === item.id && stickyThreadReply.enteredFromOffscreen}
           />
         </ResolvedToggleReveal>
       );
@@ -4808,11 +4818,13 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
           <div
             ref={composerRef}
             data-sticky-composer={stickyComposer || undefined}
+            data-bottom-composer-hidden={hideBottomComposer || undefined}
             data-comment-images={commentImageLayout}
             className={cn(
               "mt-4",
               stickyComposer &&
-                "sticky bottom-0 z-10 bg-background pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-gradient-to-t before:from-background before:to-transparent",
+                "sticky bottom-0 z-10 pb-4 transition-colors duration-150 ease-ui-out motion-reduce:transition-none before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-gradient-to-t before:from-background before:to-transparent before:transition-opacity before:duration-150 motion-reduce:before:transition-none",
+              stickyComposer && (hideBottomComposer ? "pointer-events-none bg-transparent before:opacity-0" : "bg-background before:opacity-100"),
               // Mirrors the column's bottom padding; the composer is never sticky below `md`.
               stickyComposer && (isPeek ? "-mb-5" : "-mb-[var(--space-xl,2rem)]"),
             )}
@@ -4825,21 +4837,46 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             {stickyComposer && (
               <ComposerDock className="bottom-full mb-3" jump={jumpToLatestButton} />
             )}
-            {(desktopPage || !landingChromeHeld) && (
-              <CommentInput
-                key={id}
-                issueId={id}
-                onSubmit={submitComment}
-                optimistic
-                onOptimisticSend={() => {
-                  const latest = usePendingCommentsStore.getState().byIssue[id]?.at(-1);
-                  if (latest) scrollToTimelineBottom(latest.clientId);
-                }}
-                annotationComposer={descriptionAnnotations.composer}
-                onAccepted={handleOptimisticCommentAccepted}
-                onEditAnnotation={(annotationId) => descriptionAnnotations.editAnnotation(annotationId, true)}
-              />
-            )}
+            {(desktopPage || !landingChromeHeld) &&
+              (stickyComposer ? (
+                <div
+                  inert={hideBottomComposer}
+                  className={cn(
+                    "transition-[opacity,translate] duration-150 motion-reduce:transition-none",
+                    hideBottomComposer
+                      ? "pointer-events-none translate-y-2 opacity-0 ease-ui-in"
+                      : "translate-y-0 opacity-100 ease-ui-out",
+                  )}
+                >
+                  <CommentInput
+                    key={id}
+                    issueId={id}
+                    onSubmit={submitComment}
+                    optimistic
+                    onOptimisticSend={() => {
+                      const latest = usePendingCommentsStore.getState().byIssue[id]?.at(-1);
+                      if (latest) scrollToTimelineBottom(latest.clientId);
+                    }}
+                    annotationComposer={descriptionAnnotations.composer}
+                    onAccepted={handleOptimisticCommentAccepted}
+                    onEditAnnotation={(annotationId) => descriptionAnnotations.editAnnotation(annotationId, true)}
+                  />
+                </div>
+              ) : (
+                <CommentInput
+                  key={id}
+                  issueId={id}
+                  onSubmit={submitComment}
+                  optimistic
+                  onOptimisticSend={() => {
+                    const latest = usePendingCommentsStore.getState().byIssue[id]?.at(-1);
+                    if (latest) scrollToTimelineBottom(latest.clientId);
+                  }}
+                  annotationComposer={descriptionAnnotations.composer}
+                  onAccepted={handleOptimisticCommentAccepted}
+                  onEditAnnotation={(annotationId) => descriptionAnnotations.editAnnotation(annotationId, true)}
+                />
+              ))}
           </div>
         </div>
         </div>
