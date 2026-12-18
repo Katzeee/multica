@@ -1,4 +1,4 @@
-import { ipcMain, dialog, BrowserWindow } from "electron";
+import { ipcMain, dialog, BrowserWindow, shell } from "electron";
 import { access, stat } from "fs/promises";
 import { constants as fsConstants } from "fs";
 import { basename, dirname, isAbsolute, join } from "path";
@@ -87,6 +87,35 @@ async function isInsideGitWorkTree(path: string): Promise<boolean> {
   }
 }
 
+export interface OpenLocalDirectoryResult {
+  ok: boolean;
+  reason?: "not_absolute" | "not_found" | "not_a_directory" | "error";
+  error?: string;
+}
+
+async function openLocalDirectory(
+  path: unknown,
+): Promise<OpenLocalDirectoryResult> {
+  if (typeof path !== "string" || path.trim() === "" || !isAbsolute(path)) {
+    return { ok: false, reason: "not_absolute" };
+  }
+  try {
+    const st = await stat(path);
+    if (!st.isDirectory()) return { ok: false, reason: "not_a_directory" };
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return { ok: false, reason: "not_found" };
+    return { ok: false, reason: "error", error: errorMessage(err) };
+  }
+  try {
+    const error = await shell.openPath(path);
+    if (error) return { ok: false, reason: "error", error };
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, reason: "error", error: errorMessage(err) };
+  }
+}
+
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -124,5 +153,11 @@ export function setupLocalDirectory(
     "local-directory:validate",
     (_event, path: string): Promise<ValidateLocalDirectoryResult> =>
       validateLocalDirectory(path),
+  );
+
+  ipcMain.handle(
+    "local-directory:open",
+    (_event, path: unknown): Promise<OpenLocalDirectoryResult> =>
+      openLocalDirectory(path),
   );
 }

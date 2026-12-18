@@ -11,6 +11,7 @@ import {
   CircleDashed,
   Copy,
   FolderInput,
+  FolderOpen,
   Link2,
   ListChevronsDownUp,
   ListChevronsUpDown,
@@ -43,6 +44,10 @@ import { useShortcut } from "@multica/core/shortcuts";
 import type { AgentTask, Issue } from "@multica/core/types";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { useIssueActions } from "../../issues/actions/use-issue-actions";
+import {
+  OPEN_LOCAL_DIRECTORY_KEYWORDS,
+  useOpenIssueLocalDirectory,
+} from "../../projects/components/use-open-local-directory";
 import { resolvedThreadRootIds, rootCommentIds } from "../../issues/components/thread-utils";
 import { canRetryRun } from "../../issues/components/retry-run-button";
 import { findSnoozedInboxIssue, snoozedInboxOptions } from "@multica/core/inbox/queries";
@@ -102,6 +107,14 @@ export function useIssueCommandGroup(
     [quickActions],
   );
   const { data: tasks = [] } = useQuery({ ...issueTasksOptions(singleId), enabled: !!single && !guest });
+  const {
+    target: localDirTarget,
+    label: openLocalDirLabel,
+    open: openLocalDir,
+  } = useOpenIssueLocalDirectory(single, {
+    enabled: !!single && !guest,
+    tasks,
+  });
   const { data: subscribers = [] } = useQuery({
     ...issueSubscribersOptions(singleId),
     enabled: !!single,
@@ -189,6 +202,15 @@ export function useIssueCommandGroup(
         run: () => void actions.copyLink(),
         primary: true,
       });
+      if (localDirTarget && openLocalDirLabel) {
+        commands.push({
+          id: "issue-open-local-directory",
+          label: openLocalDirLabel,
+          icon: FolderOpen,
+          keywords: OPEN_LOCAL_DIRECTORY_KEYWORDS,
+          run: () => void openLocalDir(),
+        });
+      }
     }
 
     commands.push(
@@ -440,8 +462,11 @@ export function useIssueCommandGroup(
     quickActionShortcut,
     statusShortcut,
     guest,
+    localDirTarget,
     locale,
     onDeletedFallbackPath,
+    openLocalDir,
+    openLocalDirLabel,
     palette,
     queryClient,
     retryRun,

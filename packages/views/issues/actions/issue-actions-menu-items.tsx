@@ -67,6 +67,7 @@ import type { UseIssueActionsResult } from "./use-issue-actions";
 import { InboxRestoreMenuItem } from "./inbox-restore";
 import { IssueSnoozeMenuItem } from "./issue-snooze-menu";
 import { PluginHookMenuItems, PluginModalMenuItems } from "../../plugins";
+import { useOpenIssueLocalDirectory } from "../../projects/components/use-open-local-directory";
 import { useLocale, useT } from "../../i18n";
 
 export { contextPrimitives, dropdownPrimitives, type MenuPrimitives };
@@ -168,6 +169,14 @@ export function IssueActionsMenuItems({
     () => resolveWorkdirCopyTarget(tasks),
     [tasks],
   );
+  const {
+    target: localDirTarget,
+    label: openLocalDirLabel,
+    open: openLocalDir,
+  } = useOpenIssueLocalDirectory(issue, {
+    enabled: !sidebar && !guest,
+    tasks,
+  });
 
   // Synchronous click handler — the awaited fetch in the previous version
   // dropped the browser's transient user activation, which made
@@ -462,12 +471,20 @@ export function IssueActionsMenuItems({
           {t(($) => $.actions.copy_identifier)}
         </P.Item>
       ) : (
-        <P.Item onClick={handleCopyWorkdirPath}>
-          <FolderOpen className="h-3.5 w-3.5" />
-          {workdirCopyTarget?.source === "durable_project_directory"
-            ? t(($) => $.actions.copy_project_directory_path)
-            : t(($) => $.actions.copy_workdir_path)}
-        </P.Item>
+        <>
+          <P.Item onClick={handleCopyWorkdirPath}>
+            <FolderOpen className="h-3.5 w-3.5" />
+            {workdirCopyTarget?.source === "durable_project_directory"
+              ? t(($) => $.actions.copy_project_directory_path)
+              : t(($) => $.actions.copy_workdir_path)}
+          </P.Item>
+          {localDirTarget && openLocalDirLabel && (
+            <P.Item onClick={() => void openLocalDir()}>
+              <FolderOpen className="h-3.5 w-3.5" />
+              {openLocalDirLabel}
+            </P.Item>
+          )}
+        </>
       )}
 
       {guest ? null : sidebar ? (
