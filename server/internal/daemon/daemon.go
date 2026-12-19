@@ -554,10 +554,10 @@ type repoCacheBackend interface {
 
 // Daemon is the local agent runtime that polls for and executes tasks.
 type Daemon struct {
-	cfg        Config
-	client     *Client
-	repoCache  repoCacheBackend
-	skillCache *SkillBundleCache
+	cfg              Config
+	client           *Client
+	repoCache        repoCacheBackend
+	skillCache       *SkillBundleCache
 	warmPool         *agent.WarmSessionPool
 	larkCLIInstaller *larkCLIInstaller
 	logger           *slog.Logger
@@ -871,6 +871,8 @@ type Daemon struct {
 	// reports it, with the servers detected in task directories, to each
 	// task's issue. Nil when the daemon has no workspaces root.
 	environments *environmentService
+	// shellActions executes project shell quick actions queued for this daemon.
+	shellActions *shellActionService
 
 	// localPathLocks serialises agent tasks whose project resource is a
 	// local_directory pinned to this daemon. Two tasks targeting the same
@@ -985,6 +987,7 @@ func New(cfg Config, logger *slog.Logger) *Daemon {
 		workspaceChanges:            newWorkspaceChangeSignal(),
 		wsRPC:                       newWSRPCClient(wsRPCResponseGrace),
 		environments:                newEnvironmentService(cfg, client, environmentIgnoreCommands(cfg.Agents), logger),
+		shellActions:                newShellActionService(client, logger),
 	}
 	d.activeEnvRootsCond = sync.NewCond(&d.activeEnvRootsMu)
 	d.activeStoresCond = sync.NewCond(&d.activeStoresMu)
@@ -5271,6 +5274,18 @@ func (d *Daemon) handlePendingWorkHint(runtimeID, kind string) {
 	if kind == protocol.PendingWorkKindEnvironmentCommand {
 		if ctx := d.recoveryContext(); ctx.Err() == nil {
 			d.environments.claimCommands(ctx, runtimeID)
+		}
+		return
+	}
+	if kind == protocol.PendingWorkKindShellAction {
+		if ctx := d.recoveryContext(); ctx.Err() == nil {
+			d.shellActions.claimRuns(ctx, runtimeID)
+		}
+		return
+	}
+	if kind == protocol.PendingWorkKindShellActionCancel {
+		if ctx := d.recoveryContext(); ctx.Err() == nil {
+			d.shellActions.pollCancels(ctx, runtimeID)
 		}
 		return
 	}

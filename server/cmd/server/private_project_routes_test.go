@@ -40,6 +40,8 @@ type privateRouteResolver func(f *privateRouteFixture, caller string) string
 var projectScopedRouteParams = map[string]privateRouteResolver{
 	"projects/{id}":                    func(f *privateRouteFixture, _ string) string { return f.projectID },
 	"resources/{resourceId}":           func(f *privateRouteFixture, _ string) string { return f.projectResource() },
+	"shell-actions/{actionId}":         func(f *privateRouteFixture, _ string) string { return f.projectShellAction() },
+	"shell-action-runs/{runId}":        func(f *privateRouteFixture, _ string) string { return f.projectShellActionRun() },
 	"issue-views/{id}":                 func(f *privateRouteFixture, _ string) string { return f.projectView() },
 	"issues/{id}":                      func(f *privateRouteFixture, _ string) string { return f.issue() },
 	"comments/{commentId}":             func(f *privateRouteFixture, _ string) string { return f.comment() },
@@ -288,6 +290,27 @@ func (f *privateRouteFixture) environmentCommand() string {
 		return f.fx.Insert(f.t, "issue_environment_command", dbfx.Cols{
 			"workspace_id": f.fx.WorkspaceID, "issue_id": f.issue(), "runtime_id": f.shared.runtimeID,
 			"environment_id": f.environment(), "action": "logs", "actor_type": "member", "actor_id": f.shared.insiderID,
+		})
+	})
+}
+
+func (f *privateRouteFixture) projectShellAction() string {
+	return f.once("projectShellAction", func() string {
+		return f.fx.Insert(f.t, "project_shell_action", dbfx.Cols{
+			"workspace_id": f.fx.WorkspaceID, "project_id": f.projectID,
+			"name": "Probe", "command": "echo ok", "created_by_id": f.shared.insiderID,
+		})
+	})
+}
+
+func (f *privateRouteFixture) projectShellActionRun() string {
+	return f.once("projectShellActionRun", func() string {
+		return f.fx.Insert(f.t, "project_shell_action_run", dbfx.Cols{
+			"workspace_id": f.fx.WorkspaceID, "project_id": f.projectID,
+			"action_id": f.projectShellAction(), "runtime_id": f.shared.runtimeID,
+			"daemon_id": "daemon-probe", "action_name": "Probe",
+			"command": "echo ok", "working_dir": "/tmp", "status": "succeeded",
+			"actor_type": "member", "actor_id": f.shared.insiderID,
 		})
 	})
 }

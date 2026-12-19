@@ -3591,7 +3591,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         </IssueSidebarPropertyGrid></IssueSidebarCollapsible>
       </div>
     ),
-    quick_actions: <QuickActionsSection issueId={issue.id} />,
+    quick_actions: <QuickActionsSection issueId={issue.id} projectId={issue.project_id} />,
     wakeups: (
       <WakeupsSection
         issueId={issue.id}

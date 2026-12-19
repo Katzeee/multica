@@ -253,6 +253,15 @@ export type {
   CreateProjectResourceRequest,
   UpdateProjectResourceRequest,
   ListProjectResourcesResponse,
+  ProjectShellActionWorkingDirMode,
+  ProjectShellActionRunStatus,
+  ProjectShellAction,
+  CreateProjectShellActionRequest,
+  UpdateProjectShellActionRequest,
+  ListProjectShellActionsResponse,
+  ProjectShellActionRun,
+  RunProjectShellActionRequest,
+  ListProjectShellActionRunsResponse,
 } from "./project";
 export type { PinnedItem, PinnedItemType, CreatePinRequest, ReorderPinsRequest } from "./pin";
 export type {

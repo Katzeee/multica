@@ -110,12 +110,15 @@ const (
 	EventChatWakeupChanged   = "chat:wakeup_changed"
 
 	// Project events
-	EventProjectCreated         = "project:created"
-	EventProjectUpdated         = "project:updated"
-	EventProjectDeleted         = "project:deleted"
-	EventProjectResourceCreated = "project_resource:created"
-	EventProjectResourceUpdated = "project_resource:updated"
-	EventProjectResourceDeleted = "project_resource:deleted"
+	EventProjectCreated               = "project:created"
+	EventProjectUpdated               = "project:updated"
+	EventProjectDeleted               = "project:deleted"
+	EventProjectResourceCreated       = "project_resource:created"
+	EventProjectResourceUpdated       = "project_resource:updated"
+	EventProjectResourceDeleted       = "project_resource:deleted"
+	EventProjectShellActionChanged    = "project_shell_action:changed"
+	EventProjectShellActionRunUpdated = "project_shell_action_run:updated"
+	EventProjectShellActionRunOutput  = "project_shell_action_run:output"
 
 	// EventProjectMembersChanged carries {project_id}: a private project's
 	// member list changed (MUL-8472).

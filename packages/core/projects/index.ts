@@ -39,3 +39,14 @@ export {
   useUpdateProjectResource,
   useDeleteProjectResource,
 } from "./resource-queries";
+export {
+  projectShellActionKeys,
+  projectShellActionsOptions,
+  projectShellActionRunsOptions,
+  projectShellActionRunOptions,
+  useCreateProjectShellAction,
+  useUpdateProjectShellAction,
+  useDeleteProjectShellAction,
+  useRunProjectShellAction,
+  useCancelProjectShellActionRun,
+} from "./shell-action-queries";
