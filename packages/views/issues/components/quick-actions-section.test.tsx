@@ -24,7 +24,20 @@ let workspaceId = "ws-1";
 const refetch = vi.fn();
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: () => ({ data: listData, isLoading: loading, isError: queryError, refetch }),
+  queryOptions: (opts: unknown) => opts,
+  useQuery: (opts?: { queryKey?: readonly unknown[] }) => {
+    const first = opts?.queryKey?.[0];
+    if (first === "project-shell-actions" || first === "project-shell-action-runs") {
+      return { data: [], isLoading: false, isError: false, refetch: vi.fn() };
+    }
+    return { data: listData, isLoading: loading, isError: queryError, refetch };
+  },
+}));
+
+vi.mock("@multica/core/projects", () => ({
+  projectShellActionsOptions: () => ({ queryKey: ["project-shell-actions"], queryFn: vi.fn() }),
+  projectShellActionRunsOptions: () => ({ queryKey: ["project-shell-action-runs"], queryFn: vi.fn() }),
+  useRunProjectShellAction: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 const settingsPush = vi.hoisted(() => vi.fn());

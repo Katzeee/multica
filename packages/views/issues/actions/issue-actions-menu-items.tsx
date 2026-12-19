@@ -25,6 +25,7 @@ import {
   Pencil,
   Plus,
   Square,
+  Terminal,
   Trash2,
   Type,
   Unlink,
@@ -35,6 +36,7 @@ import { useIssueDeletion } from "@multica/core/issues/use-issue-deletion";
 import { useIsGuest } from "@multica/core/permissions";
 import type { AgentTask, Issue } from "@multica/core/types";
 import { quickActionListOptions } from "@multica/core/quick-actions";
+import { projectShellActionsOptions } from "@multica/core/projects";
 import { resolveWorkdirCopyTarget } from "@multica/core/issues";
 import { todayDateOnly, addDaysDateOnly, formatDateOnly } from "@multica/core/issues/date";
 import { agentTaskSnapshotOptions } from "@multica/core/agents";
@@ -68,6 +70,7 @@ import { InboxRestoreMenuItem } from "./inbox-restore";
 import { IssueSnoozeMenuItem } from "./issue-snooze-menu";
 import { PluginHookMenuItems, PluginModalMenuItems } from "../../plugins";
 import { useOpenIssueLocalDirectory } from "../../projects/components/use-open-local-directory";
+import { useShellActionRunner } from "../../projects/components/use-shell-action-runner";
 import { useLocale, useT } from "../../i18n";
 
 export { contextPrimitives, dropdownPrimitives, type MenuPrimitives };
@@ -243,7 +246,7 @@ export function IssueActionsMenuItems({
             <Plus className="h-3.5 w-3.5" />
             {t(($) => $.actions.create_sub_issue)}
           </P.Item>
-          <QuickActionsSub issueId={issue.id} primitives={P} />
+          <QuickActionsSub issueId={issue.id} projectId={issue.project_id} primitives={P} />
 
           <P.Separator />
         </>
@@ -612,7 +615,15 @@ function AssigneeName({ issue }: { issue: Issue }) {
 /** The workspace's quick actions, run against this issue on pick — the same
  *  catalog the issue sidebar and the command palette offer. Renders nothing
  *  when the workspace has none. */
-function QuickActionsSub({ issueId, primitives: P }: { issueId: string; primitives: MenuPrimitives }) {
+function QuickActionsSub({
+  issueId,
+  projectId,
+  primitives: P,
+}: {
+  issueId: string;
+  projectId?: string | null;
+  primitives: MenuPrimitives;
+}) {
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
   const { data } = useQuery(quickActionListOptions(wsId));
@@ -620,8 +631,13 @@ function QuickActionsSub({ issueId, primitives: P }: { issueId: string; primitiv
     () => (data ?? []).filter((action) => action.status === "active"),
     [data],
   );
+  const { data: shellActions = [] } = useQuery({
+    ...projectShellActionsOptions(wsId, projectId ?? ""),
+    enabled: Boolean(wsId && projectId),
+  });
   const run = useQuickActionRunner(issueId);
-  if (quickActions.length === 0) return null;
+  const { run: runShellAction } = useShellActionRunner(projectId, issueId);
+  if (quickActions.length === 0 && shellActions.length === 0) return null;
   return (
     <P.Sub>
       <P.SubTrigger>
@@ -638,6 +654,13 @@ function QuickActionsSub({ issueId, primitives: P }: { issueId: string; primitiv
                 {action.target_name}
               </span>
             )}
+          </P.Item>
+        ))}
+        {quickActions.length > 0 && shellActions.length > 0 && <P.Separator />}
+        {shellActions.map((action) => (
+          <P.Item key={action.id} onClick={() => void runShellAction(action)}>
+            <Terminal className="h-3.5 w-3.5" />
+            <span className="min-w-0 flex-1 truncate">{action.name}</span>
           </P.Item>
         ))}
       </P.SubContent>

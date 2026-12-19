@@ -5665,3 +5665,60 @@ export const ListMcpCallLogsResponseSchema = z.object({
   next_cursor: z.string().optional(),
   can_view_workspace: z.boolean().optional().catch(false).default(false),
 }).loose();
+
+export const ProjectShellActionSchema = z.object({
+  id: z.string(),
+  workspace_id: z.string().default(""),
+  project_id: z.string().default(""),
+  name: z.string().default(""),
+  description: z.string().catch("").default(""),
+  command: z.string().default(""),
+  working_dir_mode: z
+    .enum(["issue_or_project", "project_only"])
+    .catch("issue_or_project")
+    .default("issue_or_project"),
+  target_daemon_id: z.string().catch("").default(""),
+  timeout_seconds: z.number().int().catch(600).default(600),
+  position: z.number().int().catch(0).default(0),
+  created_by_id: z.string().nullable().catch(null).default(null),
+  created_at: z.string().default(""),
+  updated_at: z.string().default(""),
+}).loose();
+
+export const ListProjectShellActionsResponseSchema = z.object({
+  actions: z.array(ProjectShellActionSchema).catch([]).default([]),
+  total: z.number().int().catch(0).default(0),
+}).loose();
+
+export const ProjectShellActionRunSchema = z.object({
+  id: z.string(),
+  workspace_id: z.string().default(""),
+  project_id: z.string().default(""),
+  action_id: z.string().default(""),
+  issue_id: z.string().nullable().catch(null).default(null),
+  runtime_id: z.string().default(""),
+  daemon_id: z.string().default(""),
+  action_name: z.string().default(""),
+  command: z.string().default(""),
+  working_dir: z.string().default(""),
+  timeout_seconds: z.number().int().catch(600).default(600),
+  actor_type: z.string().catch("member").default("member"),
+  actor_id: z.string().nullable().catch(null).default(null),
+  status: z
+    .enum(["pending", "running", "succeeded", "failed", "cancelled", "expired"])
+    .catch("failed")
+    .default("pending"),
+  cancel_requested: z.boolean().catch(false).default(false),
+  exit_code: z.number().int().nullable().catch(null).default(null),
+  output: z.string().optional(),
+  error: z.string().catch("").default(""),
+  created_at: z.string().default(""),
+  started_at: z.string().nullable().catch(null).default(null),
+  completed_at: z.string().nullable().catch(null).default(null),
+  updated_at: z.string().default(""),
+}).loose();
+
+export const ListProjectShellActionRunsResponseSchema = z.object({
+  runs: z.array(ProjectShellActionRunSchema).catch([]).default([]),
+  total: z.number().int().catch(0).default(0),
+}).loose();

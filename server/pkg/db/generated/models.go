@@ -1986,6 +1986,48 @@ type ProjectResource struct {
 	CreatedBy    pgtype.UUID        `json:"created_by"`
 }
 
+type ProjectShellAction struct {
+	ID             pgtype.UUID        `json:"id"`
+	WorkspaceID    pgtype.UUID        `json:"workspace_id"`
+	ProjectID      pgtype.UUID        `json:"project_id"`
+	Name           string             `json:"name"`
+	Description    string             `json:"description"`
+	Command        string             `json:"command"`
+	WorkingDirMode string             `json:"working_dir_mode"`
+	TargetDaemonID string             `json:"target_daemon_id"`
+	TimeoutSeconds int32              `json:"timeout_seconds"`
+	Position       int32              `json:"position"`
+	CreatedByID    pgtype.UUID        `json:"created_by_id"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+type ProjectShellActionRun struct {
+	ID                 pgtype.UUID        `json:"id"`
+	WorkspaceID        pgtype.UUID        `json:"workspace_id"`
+	ProjectID          pgtype.UUID        `json:"project_id"`
+	ActionID           pgtype.UUID        `json:"action_id"`
+	IssueID            pgtype.UUID        `json:"issue_id"`
+	RuntimeID          pgtype.UUID        `json:"runtime_id"`
+	DaemonID           string             `json:"daemon_id"`
+	ActionName         string             `json:"action_name"`
+	Command            string             `json:"command"`
+	WorkingDir         string             `json:"working_dir"`
+	FallbackWorkingDir string             `json:"fallback_working_dir"`
+	TimeoutSeconds     int32              `json:"timeout_seconds"`
+	ActorType          string             `json:"actor_type"`
+	ActorID            pgtype.UUID        `json:"actor_id"`
+	Status             string             `json:"status"`
+	CancelRequested    bool               `json:"cancel_requested"`
+	ExitCode           pgtype.Int4        `json:"exit_code"`
+	Output             string             `json:"output"`
+	Error              string             `json:"error"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	StartedAt          pgtype.Timestamptz `json:"started_at"`
+	CompletedAt        pgtype.Timestamptz `json:"completed_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+}
+
 type ProjectSubscriber struct {
 	WorkspaceID pgtype.UUID        `json:"workspace_id"`
 	ProjectID   pgtype.UUID        `json:"project_id"`

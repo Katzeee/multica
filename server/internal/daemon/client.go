@@ -857,6 +857,63 @@ func (c *Client) ReportEnvironmentCommandResult(ctx context.Context, runtimeID, 
 	return c.postJSON(ctx, fmt.Sprintf("/api/daemon/runtimes/%s/environment-commands/%s/result", runtimeID, commandID), result, nil)
 }
 
+// ShellActionRun is a project shell quick action queued for this runtime.
+type ShellActionRun struct {
+	ID                 string `json:"id"`
+	WorkspaceID        string `json:"workspace_id"`
+	ProjectID          string `json:"project_id"`
+	ActionID           string `json:"action_id"`
+	IssueID            string `json:"issue_id,omitempty"`
+	ActionName         string `json:"action_name"`
+	Command            string `json:"command"`
+	WorkingDir         string `json:"working_dir"`
+	FallbackWorkingDir string `json:"fallback_working_dir,omitempty"`
+	TimeoutSeconds     int    `json:"timeout_seconds"`
+}
+
+// ShellActionRunCompletion reports how a shell action run ended.
+type ShellActionRunCompletion struct {
+	Status   string `json:"status"`
+	ExitCode *int   `json:"exit_code,omitempty"`
+	Error    string `json:"error,omitempty"`
+}
+
+func (c *Client) ClaimShellActionRuns(ctx context.Context, runtimeID string) ([]ShellActionRun, error) {
+	var resp struct {
+		Runs []ShellActionRun `json:"runs"`
+	}
+	if err := c.postJSON(ctx, fmt.Sprintf("/api/daemon/runtimes/%s/shell-actions/claim", runtimeID), map[string]any{}, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Runs, nil
+}
+
+func (c *Client) ListCancelledShellActionRuns(ctx context.Context, runtimeID string) ([]string, error) {
+	var resp struct {
+		RunIDs []string `json:"run_ids"`
+	}
+	if err := c.postJSON(ctx, fmt.Sprintf("/api/daemon/runtimes/%s/shell-actions/cancels", runtimeID), map[string]any{}, &resp); err != nil {
+		return nil, err
+	}
+	return resp.RunIDs, nil
+}
+
+func (c *Client) AppendShellActionRunOutput(ctx context.Context, runtimeID, runID, chunk string) (bool, error) {
+	var resp struct {
+		CancelRequested bool `json:"cancel_requested"`
+	}
+	if err := c.postJSON(ctx, fmt.Sprintf("/api/daemon/runtimes/%s/shell-actions/%s/output", runtimeID, runID), map[string]any{
+		"chunk": chunk,
+	}, &resp); err != nil {
+		return false, err
+	}
+	return resp.CancelRequested, nil
+}
+
+func (c *Client) CompleteShellActionRun(ctx context.Context, runtimeID, runID string, result ShellActionRunCompletion) error {
+	return c.postJSON(ctx, fmt.Sprintf("/api/daemon/runtimes/%s/shell-actions/%s/complete", runtimeID, runID), result, nil)
+}
+
 func (c *Client) ReportTaskUsageSnapshot(ctx context.Context, taskID string, usage []TaskUsageEntry) error {
 	if len(usage) == 0 {
 		return nil

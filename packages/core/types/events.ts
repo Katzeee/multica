@@ -82,6 +82,9 @@ export type WSEventType =
   | "project_resource:created"
   | "project_resource:updated"
   | "project_resource:deleted"
+  | "project_shell_action:changed"
+  | "project_shell_action_run:updated"
+  | "project_shell_action_run:output"
   | "squad:created"
   | "squad:updated"
   | "squad:deleted"
@@ -673,6 +676,26 @@ export interface ProjectResourceDeletedPayload {
   resource_id: string;
 }
 
+export interface ProjectShellActionChangedPayload {
+  project_id: string;
+}
+
+export interface ProjectShellActionRunUpdatedPayload {
+  project_id: string;
+  action_id?: string;
+  run_id: string;
+  issue_id?: string;
+  status?: string;
+}
+
+export interface ProjectShellActionRunOutputPayload {
+  project_id: string;
+  action_id?: string;
+  run_id: string;
+  issue_id?: string;
+  chunk: string;
+}
+
 export interface InvitationCreatedPayload {
   invitation: Invitation;
   workspace_name?: string;
@@ -790,6 +813,9 @@ export interface WSEventPayloadMap {
   "project_resource:created": ProjectResourceCreatedPayload;
   "project_resource:updated": ProjectResourceUpdatedPayload;
   "project_resource:deleted": ProjectResourceDeletedPayload;
+  "project_shell_action:changed": ProjectShellActionChangedPayload;
+  "project_shell_action_run:updated": ProjectShellActionRunUpdatedPayload;
+  "project_shell_action_run:output": ProjectShellActionRunOutputPayload;
   "invitation:created": InvitationCreatedPayload;
   "invitation:accepted": InvitationAcceptedPayload;
   "invitation:declined": InvitationDeclinedPayload;

@@ -170,6 +170,13 @@ import type {
   CreateProjectResourceRequest,
   UpdateProjectResourceRequest,
   ListProjectResourcesResponse,
+  ProjectShellAction,
+  CreateProjectShellActionRequest,
+  UpdateProjectShellActionRequest,
+  ListProjectShellActionsResponse,
+  ProjectShellActionRun,
+  RunProjectShellActionRequest,
+  ListProjectShellActionRunsResponse,
   Label,
   IssueProperty,
   IssuePropertyValue,
@@ -669,6 +676,10 @@ import {
   WorkspaceListItemSchema,
   WorkspacePinnedSchema,
   ListMcpCallLogsResponseSchema,
+  ProjectShellActionSchema,
+  ListProjectShellActionsResponseSchema,
+  ProjectShellActionRunSchema,
+  ListProjectShellActionRunsResponseSchema,
   McpOAuthGrantListSchema,
   type IssueView,
   type IssueViewPreference,
@@ -5428,6 +5439,232 @@ export class ApiClient {
     await this.fetch(`/api/projects/${projectId}/resources/${resourceId}`, {
       method: "DELETE",
     });
+  }
+
+  // Project shell quick actions
+  async listProjectShellActions(
+    projectId: string,
+  ): Promise<ListProjectShellActionsResponse> {
+    const raw = await this.fetch<unknown>(`/api/projects/${projectId}/shell-actions`);
+    return parseWithFallback(
+      raw,
+      ListProjectShellActionsResponseSchema,
+      { actions: [], total: 0 },
+      { endpoint: "GET /api/projects/:id/shell-actions" },
+    );
+  }
+
+  async createProjectShellAction(
+    projectId: string,
+    data: CreateProjectShellActionRequest,
+  ): Promise<ProjectShellAction> {
+    const raw = await this.fetch<unknown>(`/api/projects/${projectId}/shell-actions`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+    return parseWithFallback(
+      raw,
+      ProjectShellActionSchema,
+      {
+        id: "",
+        workspace_id: "",
+        project_id: projectId,
+        name: data.name,
+        description: data.description ?? "",
+        command: data.command,
+        working_dir_mode: data.working_dir_mode ?? "issue_or_project",
+        target_daemon_id: data.target_daemon_id ?? "",
+        timeout_seconds: data.timeout_seconds ?? 600,
+        position: 0,
+        created_by_id: null,
+        created_at: "",
+        updated_at: "",
+      },
+      { endpoint: "POST /api/projects/:id/shell-actions" },
+    );
+  }
+
+  async updateProjectShellAction(
+    projectId: string,
+    actionId: string,
+    data: UpdateProjectShellActionRequest,
+  ): Promise<ProjectShellAction> {
+    const raw = await this.fetch<unknown>(
+      `/api/projects/${projectId}/shell-actions/${actionId}`,
+      {
+        method: "PUT",
+        body: JSON.stringify(data),
+      },
+    );
+    return parseWithFallback(
+      raw,
+      ProjectShellActionSchema,
+      {
+        id: actionId,
+        workspace_id: "",
+        project_id: projectId,
+        name: data.name,
+        description: data.description ?? "",
+        command: data.command,
+        working_dir_mode: data.working_dir_mode ?? "issue_or_project",
+        target_daemon_id: data.target_daemon_id ?? "",
+        timeout_seconds: data.timeout_seconds ?? 600,
+        position: 0,
+        created_by_id: null,
+        created_at: "",
+        updated_at: "",
+      },
+      { endpoint: "PUT /api/projects/:id/shell-actions/:actionId" },
+    );
+  }
+
+  async deleteProjectShellAction(
+    projectId: string,
+    actionId: string,
+  ): Promise<void> {
+    await this.fetch(`/api/projects/${projectId}/shell-actions/${actionId}`, {
+      method: "DELETE",
+    });
+  }
+
+  async runProjectShellAction(
+    projectId: string,
+    actionId: string,
+    data?: RunProjectShellActionRequest,
+  ): Promise<ProjectShellActionRun> {
+    const raw = await this.fetch<unknown>(
+      `/api/projects/${projectId}/shell-actions/${actionId}/run`,
+      {
+        method: "POST",
+        body: JSON.stringify(data ?? {}),
+      },
+    );
+    return parseWithFallback(
+      raw,
+      ProjectShellActionRunSchema,
+      {
+        id: "",
+        workspace_id: "",
+        project_id: projectId,
+        action_id: actionId,
+        issue_id: data?.issue_id ?? null,
+        runtime_id: "",
+        daemon_id: data?.target_daemon_id ?? "",
+        action_name: "",
+        command: "",
+        working_dir: "",
+        timeout_seconds: 600,
+        actor_type: "member",
+        actor_id: null,
+        status: "pending",
+        cancel_requested: false,
+        exit_code: null,
+        output: "",
+        error: "",
+        created_at: "",
+        started_at: null,
+        completed_at: null,
+        updated_at: "",
+      },
+      { endpoint: "POST /api/projects/:id/shell-actions/:actionId/run" },
+    );
+  }
+
+  async listProjectShellActionRuns(
+    projectId: string,
+    params?: { issueId?: string; limit?: number },
+  ): Promise<ListProjectShellActionRunsResponse> {
+    const query = new URLSearchParams();
+    if (params?.issueId) query.set("issue_id", params.issueId);
+    if (params?.limit) query.set("limit", String(params.limit));
+    const qs = query.toString();
+    const raw = await this.fetch<unknown>(
+      `/api/projects/${projectId}/shell-action-runs${qs ? `?${qs}` : ""}`,
+    );
+    return parseWithFallback(
+      raw,
+      ListProjectShellActionRunsResponseSchema,
+      { runs: [], total: 0 },
+      { endpoint: "GET /api/projects/:id/shell-action-runs" },
+    );
+  }
+
+  async getProjectShellActionRun(
+    projectId: string,
+    runId: string,
+  ): Promise<ProjectShellActionRun> {
+    const raw = await this.fetch<unknown>(
+      `/api/projects/${projectId}/shell-action-runs/${runId}`,
+    );
+    return parseWithFallback(
+      raw,
+      ProjectShellActionRunSchema,
+      {
+        id: runId,
+        workspace_id: "",
+        project_id: projectId,
+        action_id: "",
+        issue_id: null,
+        runtime_id: "",
+        daemon_id: "",
+        action_name: "",
+        command: "",
+        working_dir: "",
+        timeout_seconds: 600,
+        actor_type: "member",
+        actor_id: null,
+        status: "failed",
+        cancel_requested: false,
+        exit_code: null,
+        output: "",
+        error: "",
+        created_at: "",
+        started_at: null,
+        completed_at: null,
+        updated_at: "",
+      },
+      { endpoint: "GET /api/projects/:id/shell-action-runs/:runId" },
+    );
+  }
+
+  async cancelProjectShellActionRun(
+    projectId: string,
+    runId: string,
+  ): Promise<ProjectShellActionRun> {
+    const raw = await this.fetch<unknown>(
+      `/api/projects/${projectId}/shell-action-runs/${runId}/cancel`,
+      {
+        method: "POST",
+      },
+    );
+    return parseWithFallback(
+      raw,
+      ProjectShellActionRunSchema,
+      {
+        id: runId,
+        workspace_id: "",
+        project_id: projectId,
+        action_id: "",
+        issue_id: null,
+        runtime_id: "",
+        daemon_id: "",
+        action_name: "",
+        command: "",
+        working_dir: "",
+        timeout_seconds: 600,
+        actor_type: "member",
+        actor_id: null,
+        status: "cancelled",
+        cancel_requested: true,
+        exit_code: null,
+        error: "",
+        created_at: "",
+        started_at: null,
+        completed_at: null,
+        updated_at: "",
+      },
+      { endpoint: "POST /api/projects/:id/shell-action-runs/:runId/cancel" },
+    );
   }
 
   // Labels
