@@ -17,6 +17,7 @@ import {
   Play,
   Settings2,
   SquarePen,
+  Terminal,
   UserPlus,
 } from "@multica/ui/icons";
 import { isAgentRuntimeBound } from "@multica/core/agents";
@@ -31,6 +32,7 @@ import { useModalStore } from "@multica/core/modals";
 import { useWorkspacePaths } from "@multica/core/paths";
 import { canAssignAgentToIssue, useCurrentMember, useIsGuest } from "@multica/core/permissions";
 import { pinListOptions, useCreatePin, useDeletePin } from "@multica/core/pins";
+import { projectShellActionsOptions } from "@multica/core/projects";
 import { getShortcut } from "@multica/core/shortcuts";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { useRunAutopilotNow } from "../../autopilots/components/use-run-autopilot-now";
@@ -38,6 +40,7 @@ import {
   OPEN_LOCAL_DIRECTORY_KEYWORDS,
   useOpenProjectLocalDirectory,
 } from "../../projects/components/use-open-local-directory";
+import { useShellActionRunner } from "../../projects/components/use-shell-action-runner";
 import { useNavigation } from "../../navigation";
 import { useT } from "../../i18n";
 import type { PaletteCommand, PaletteCommandGroup } from "../types";
@@ -67,6 +70,11 @@ export function useProjectCommandGroup(
   } = useOpenProjectLocalDirectory(context?.project.id, {
     enabled: Boolean(context),
   });
+  const { data: shellActions = [] } = useQuery({
+    ...projectShellActionsOptions(wsId, context?.project.id ?? ""),
+    enabled: Boolean(context && !guest),
+  });
+  const { run: runShellAction } = useShellActionRunner(context?.project.id);
 
   return useMemo(() => {
     if (!context) return null;
@@ -128,13 +136,23 @@ export function useProjectCommandGroup(
             },
           ]
         : []),
+      ...(!guest
+        ? shellActions.map((action) => ({
+            id: `project-shell-action-${action.id}`,
+            label: action.name,
+            icon: Terminal,
+            keywords: ["shell", "quick", "action", "run", "command", "脚本", "命令", "快捷"],
+            hint: action.command,
+            run: () => void runShellAction(action),
+          }))
+        : []),
     ];
     return {
       id: "context-project",
       heading: <ContextHeading label={t(($) => $.context.current_project)} subject={project.title} />,
       commands,
     };
-  }, [context, createPin, deletePin, getShareableUrl, guest, localDirPath, openLocalDir, openLocalDirLabel, p, pins, t]);
+  }, [context, createPin, deletePin, getShareableUrl, guest, localDirPath, openLocalDir, openLocalDirLabel, p, pins, runShellAction, shellActions, t]);
 }
 
 export function useAgentCommandGroup(context: ContextOf<"agent"> | null): PaletteCommandGroup | null {

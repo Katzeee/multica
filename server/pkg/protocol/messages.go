@@ -220,6 +220,10 @@ const (
 	// its queued environment commands instead of heartbeating. Older daemons
 	// heartbeat as for any kind, which claims nothing.
 	PendingWorkKindEnvironmentCommand = "environment_command"
+	// PendingWorkKindShellAction asks a daemon to claim queued project shell
+	// action runs; PendingWorkKindShellActionCancel asks it to stop running ones.
+	PendingWorkKindShellAction       = "shell_action"
+	PendingWorkKindShellActionCancel = "shell_action_cancel"
 )
 
 // PendingWorkPayload is sent from server to daemon as a wakeup hint when a

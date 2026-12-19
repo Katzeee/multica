@@ -944,6 +944,10 @@ func (h *Handler) DeleteProject(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to delete project members")
 		return
 	}
+	if err := deleteProjectShellActionsInTx(r.Context(), qtx, project.WorkspaceID, project.ID); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete project shell actions")
+		return
+	}
 	if err := qtx.DeleteProjectSubscribersByProject(r.Context(), db.DeleteProjectSubscribersByProjectParams{
 		ProjectID:   project.ID,
 		WorkspaceID: project.WorkspaceID,

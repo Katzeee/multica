@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarClock, CalendarX, Clock, FolderMinus, Lock, Network, Undo2, UserMinus, X, Zap } from "@multica/ui/icons";
+import { CalendarClock, CalendarX, Clock, FolderMinus, Lock, Network, Terminal, Undo2, UserMinus, X, Zap } from "@multica/ui/icons";
 import { Command as CommandPrimitive } from "cmdk";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { PRIORITY_DISPLAY_ORDER } from "@multica/core/issues/config";
@@ -23,10 +23,12 @@ import { useModalStore } from "@multica/core/modals";
 import { projectListOptions } from "@multica/core/projects/queries";
 import { selectableProjects } from "@multica/core/projects";
 import { quickActionListOptions } from "@multica/core/quick-actions";
+import { projectShellActionsOptions } from "@multica/core/projects";
 import type { Issue, IssuePriority, Label } from "@multica/core/types";
 import { StatusIcon } from "../../issues/components/status-icon";
 import { PriorityIcon } from "../../issues/components/priority-icon";
 import { useQuickActionRunner } from "../../issues/hooks/use-quick-action-runner";
+import { useShellActionRunner } from "../../projects/components/use-shell-action-runner";
 import { useIssueStatusOptions } from "../../issues/utils/status-options";
 import { ProjectIcon } from "../../projects/components/project-icon";
 import { useSnoozePresetLabel } from "../../inbox/components/inbox-snooze-menu";
@@ -550,11 +552,21 @@ export function IssueQuickActionPage({ issue, query }: { issue: Issue; query: st
   const wsId = useWorkspaceId();
   const palette = usePalette();
   const { data = [] } = useQuery(quickActionListOptions(wsId));
+  const { data: projectShellActions = [] } = useQuery({
+    ...projectShellActionsOptions(wsId, issue.project_id ?? ""),
+    enabled: Boolean(wsId && issue.project_id),
+  });
   const run = useQuickActionRunner(issue.id);
+  const { run: runShellAction } = useShellActionRunner(issue.project_id, issue.id);
   const actions = filterByLabel(
     data.filter((action) => action.status === "active"),
     query,
     (action) => action.name,
+  );
+  const shellActions = filterByLabel(
+    projectShellActions,
+    query,
+    (action) => `${action.name} ${action.command}`,
   );
 
   return (
@@ -582,6 +594,25 @@ export function IssueQuickActionPage({ issue, query }: { issue: Issue; query: st
           </CommandPrimitive.Item>
         );
       })}
+      {shellActions.map((action) => (
+        <CommandPrimitive.Item
+          data-mc="palette-item"
+          data-type="option"
+          key={action.id}
+          value={`shell-action:${action.id}`}
+          onSelect={() => {
+            palette.close();
+            void runShellAction(action);
+          }}
+          className={ROW_CLASS}
+        >
+          <Terminal className={ROW_ICON_CLASS} />
+          <span className="min-w-0 flex-1 truncate">
+            <HighlightText text={action.name} query={query} />
+          </span>
+          <RowHint>{action.command}</RowHint>
+        </CommandPrimitive.Item>
+      ))}
     </PaletteGroup>
   );
 }

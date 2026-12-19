@@ -290,3 +290,87 @@ export interface ListProjectResourcesResponse {
   resources: ProjectResource[];
   total: number;
 }
+
+export type ProjectShellActionWorkingDirMode = "issue_or_project" | "project_only";
+
+export type ProjectShellActionRunStatus =
+  | "pending"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "cancelled"
+  | "expired";
+
+export interface ProjectShellAction {
+  id: string;
+  workspace_id: string;
+  project_id: string;
+  name: string;
+  description: string;
+  command: string;
+  working_dir_mode: ProjectShellActionWorkingDirMode;
+  target_daemon_id: string;
+  timeout_seconds: number;
+  position: number;
+  created_by_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateProjectShellActionRequest {
+  name: string;
+  description?: string;
+  command: string;
+  working_dir_mode?: ProjectShellActionWorkingDirMode;
+  target_daemon_id?: string;
+  timeout_seconds?: number;
+}
+
+export interface UpdateProjectShellActionRequest {
+  name: string;
+  description?: string;
+  command: string;
+  working_dir_mode?: ProjectShellActionWorkingDirMode;
+  target_daemon_id?: string;
+  timeout_seconds?: number;
+}
+
+export interface ListProjectShellActionsResponse {
+  actions: ProjectShellAction[];
+  total: number;
+}
+
+export interface ProjectShellActionRun {
+  id: string;
+  workspace_id: string;
+  project_id: string;
+  action_id: string;
+  issue_id: string | null;
+  runtime_id: string;
+  daemon_id: string;
+  action_name: string;
+  command: string;
+  working_dir: string;
+  timeout_seconds: number;
+  actor_type: string;
+  actor_id: string | null;
+  status: ProjectShellActionRunStatus;
+  cancel_requested: boolean;
+  exit_code: number | null;
+  output?: string;
+  error: string;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+  updated_at: string;
+}
+
+export interface RunProjectShellActionRequest {
+  issue_id?: string;
+  target_daemon_id?: string;
+}
+
+export interface ListProjectShellActionRunsResponse {
+  runs: ProjectShellActionRun[];
+  total: number;
+}
