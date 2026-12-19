@@ -39,6 +39,7 @@ import { useRetryIssueRun, useToggleIssueSubscriber } from "@multica/core/issues
 import { useIssueDeletion } from "@multica/core/issues/use-issue-deletion";
 import { useCommentCollapseStore, useResolvedExpandStore } from "@multica/core/issues/stores";
 import { useIsGuest } from "@multica/core/permissions";
+import { projectShellActionsOptions } from "@multica/core/projects";
 import { quickActionListOptions } from "@multica/core/quick-actions";
 import { useShortcut } from "@multica/core/shortcuts";
 import type { AgentTask, Issue } from "@multica/core/types";
@@ -106,6 +107,11 @@ export function useIssueCommandGroup(
     () => quickActions.filter((action) => action.status === "active"),
     [quickActions],
   );
+  const { data: projectShellActions = [] } = useQuery({
+    ...projectShellActionsOptions(wsId, single?.project_id ?? ""),
+    enabled: Boolean(single?.project_id && !guest),
+  });
+  const totalQuickActionsCount = activeQuickActions.length + projectShellActions.length;
   const { data: tasks = [] } = useQuery({ ...issueTasksOptions(singleId), enabled: !!single && !guest });
   const {
     target: localDirTarget,
@@ -180,13 +186,13 @@ export function useIssueCommandGroup(
     ];
 
     if (single) {
-      if (activeQuickActions.length > 0) {
+      if (totalQuickActionsCount > 0) {
         commands.push({
           id: "issue-quick-action",
           label: t(($) => $.issue.run_quick_action),
           icon: Zap,
-          keywords: ["quick", "action", "run", "快捷"],
-          hint: t(($) => $.issue.quick_actions_available, { count: activeQuickActions.length }),
+          keywords: ["quick", "action", "run", "shell", "command", "快捷", "脚本", "命令"],
+          hint: t(($) => $.issue.quick_actions_available, { count: totalQuickActionsCount }),
           page: { type: "issue-quick-action", issue: single },
           crumb,
           shortcut: quickActionShortcut,
@@ -450,8 +456,8 @@ export function useIssueCommandGroup(
     };
   }, [
     actions,
-    activeQuickActions.length,
     assigneeShortcut,
+    totalQuickActionsCount,
     copyIdShortcut,
     copyLinkShortcut,
     deletable,

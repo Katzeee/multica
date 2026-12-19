@@ -2,12 +2,23 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2, Zap } from "@multica/ui/icons";
+import { CheckCircle2, Loader2, ScrollText, Terminal, XCircle, Zap } from "@multica/ui/icons";
 import { toast } from "sonner";
 import { dispatchReasonCode } from "@multica/core/api";
+import { useModalStore } from "@multica/core/modals";
 import { useCurrentWorkspace } from "@multica/core/paths";
+import {
+  projectShellActionRunsOptions,
+  projectShellActionsOptions,
+} from "@multica/core/projects";
 import { quickActionListOptions, useRunQuickAction } from "@multica/core/quick-actions";
-import type { Comment, CommentTriggerOutcome, QuickAction } from "@multica/core/types";
+import type {
+  Comment,
+  CommentTriggerOutcome,
+  ProjectShellAction,
+  ProjectShellActionRun,
+  QuickAction,
+} from "@multica/core/types";
 import { QUICK_ACTION_SIDEBAR_LIMIT } from "@multica/core/types";
 import {
   AlertDialog,
@@ -31,6 +42,7 @@ import { cn } from "@multica/ui/lib/utils";
 import { ActorAvatar } from "../../common/actor-avatar";
 import { ActionShortcutKeycaps } from "../../common/shortcut-keycaps";
 import { IssueSidebarCollapsible, IssueSidebarSectionHeader } from "./issue-sidebar-section";
+import { useShellActionRunner } from "../../projects/components/use-shell-action-runner";
 import { useT } from "../../i18n";
 
 // Quick Actions sidebar section (MUL-5465).
@@ -52,7 +64,13 @@ import { useT } from "../../i18n";
 // (issue, agent) and the comment is merged into the existing one. Reporting
 // that as success would be a lie the user later has to debug.
 
-export function QuickActionsSection({ issueId }: { issueId: string }) {
+export function QuickActionsSection({
+  issueId,
+  projectId,
+}: {
+  issueId: string;
+  projectId?: string | null;
+}) {
   const { t } = useT("issues");
   // Nullable read, not useWorkspaceId(): this section is an enhancement on the
   // sidebar and must degrade to "not rendered" outside a workspace route
@@ -68,18 +86,44 @@ export function QuickActionsSection({ issueId }: { issueId: string }) {
   });
   const actions = useMemo(() => data.filter((a) => a.status === "active"), [data]);
 
-  // Quick actions are a workspace-level catalog managed in Settings; the
-  // sidebar only runs them. Nothing configured renders nothing at all — an
-  // empty section header is pure noise. A failed load still renders so the
-  // retry is reachable.
-  if (!wsId || isLoading || (actions.length === 0 && !isError)) return null;
+  const { data: shellActions = [] } = useQuery({
+    ...projectShellActionsOptions(wsId, projectId ?? ""),
+    enabled: Boolean(wsId && projectId),
+  });
+  const { data: shellRuns = [] } = useQuery({
+    ...projectShellActionRunsOptions(wsId, projectId ?? "", issueId),
+    enabled: Boolean(wsId && projectId && shellActions.length > 0),
+  });
+  const latestShellRunByAction = useMemo(() => {
+    const map = new Map<string, ProjectShellActionRun>();
+    for (const run of shellRuns) {
+      if (!map.has(run.action_id)) map.set(run.action_id, run);
+    }
+    return map;
+  }, [shellRuns]);
+
+  const totalCount = actions.length + shellActions.length;
+
+  // Quick actions are a workspace-level catalog managed in Settings; project
+  // shell actions come from the issue's project. Nothing configured renders
+  // nothing at all — an empty section header is pure noise. A failed load still
+  // renders so the retry is reachable.
+  if (!wsId || (isLoading && shellActions.length === 0) || (totalCount === 0 && !isError)) {
+    return null;
+  }
 
   const visible = showAll ? actions : actions.slice(0, QUICK_ACTION_SIDEBAR_LIMIT);
   const hiddenCount = actions.length - visible.length;
 
   return (
     <div>
-      <IssueSidebarSectionHeader title={t(($) => $.detail.section_quick_actions)} count={actions.length} countWhenOpen={hiddenCount > 0} open={open} onOpenChange={setOpen} />
+      <IssueSidebarSectionHeader
+        title={t(($) => $.detail.section_quick_actions)}
+        count={totalCount}
+        countWhenOpen={hiddenCount > 0}
+        open={open}
+        onOpenChange={setOpen}
+      />
       <IssueSidebarCollapsible open={open}>
         <div className="space-y-0.5 px-2">
           {isError && <button type="button" className="flex min-h-8 w-full items-center rounded-md px-2 py-1.5 text-left text-caption text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" onClick={() => void refetch()}>
@@ -102,6 +146,15 @@ export function QuickActionsSection({ issueId }: { issueId: string }) {
               {t(($) => $.detail.quick_actions_more, { count: hiddenCount })}
             </button>
           )}
+          {projectId && shellActions.map((action) => (
+            <ShellQuickActionRow
+              key={action.id}
+              projectId={projectId}
+              issueId={issueId}
+              action={action}
+              latestRun={latestShellRunByAction.get(action.id)}
+            />
+          ))}
         </div>
       </IssueSidebarCollapsible>
 
@@ -256,6 +309,79 @@ function QuickActionRow({
               {t(($) => $.detail.quick_action_runs_as, { name: targetName })}
             </div>
           ) : null}
+        </div>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function ShellQuickActionRow({
+  projectId,
+  issueId,
+  action,
+  latestRun,
+}: {
+  projectId: string;
+  issueId: string;
+  action: ProjectShellAction;
+  latestRun: ProjectShellActionRun | undefined;
+}) {
+  const { t } = useT("projects");
+  const { run, isPending } = useShellActionRunner(projectId, issueId);
+  const live = latestRun?.status === "pending" || latestRun?.status === "running";
+  const openLog = () => {
+    if (!latestRun) return;
+    useModalStore.getState().open("shell-action-log", {
+      projectId,
+      runId: latestRun.id,
+      issueId,
+    });
+  };
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <div className="group/shell-row flex items-center gap-0.5 rounded-md hover:bg-accent/50">
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => (live ? openLog() : void run(action))}
+              className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-left text-caption transition-colors disabled:cursor-default disabled:opacity-60"
+            >
+              {isPending || live ? (
+                <Loader2 className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none text-muted-foreground" />
+              ) : (
+                <Terminal className="size-3.5 shrink-0 text-muted-foreground" />
+              )}
+              <span className="min-w-0 flex-1 truncate">{action.name}</span>
+              {!live && latestRun?.status === "succeeded" && (
+                <CheckCircle2 className="size-3 shrink-0 text-success" />
+              )}
+              {!live && (latestRun?.status === "failed" || latestRun?.status === "expired") && (
+                <XCircle className="size-3 shrink-0 text-destructive" />
+              )}
+            </button>
+            {latestRun && (
+              <button
+                type="button"
+                aria-label={t(($) => $.shell_actions.view_log)}
+                onClick={openLog}
+                className="mr-1 flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover/shell-row:opacity-100 focus-visible:opacity-100"
+              >
+                <ScrollText className="size-3" />
+              </button>
+            )}
+          </div>
+        }
+      />
+      <TooltipContent side="left">
+        <div className="space-y-0.5">
+          <div className="font-medium">{action.name}</div>
+          {action.description ? <div>{action.description}</div> : null}
+          <div className="max-w-64 truncate font-mono text-micro text-muted-foreground">
+            {action.command}
+          </div>
         </div>
       </TooltipContent>
     </Tooltip>
