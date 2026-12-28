@@ -1004,7 +1004,13 @@
       "already_priority": "已是 {{priority}} 优先级",
       "resolve_thread": "解决此讨论",
       "already_resolved": "已解决此讨论"
-    }
+    },
+    "recipient_start_fresh": "开始新会话",
+    "recipient_start_fresh_desc": "不续接上次上下文，开启新会话。",
+    "recipient_start_fresh_idle_desc": "上次会话在 {{duration}} 前，已默认选择开始新会话。",
+    "recipient_idle_minutes_other": "{{count}} 分钟",
+    "recipient_idle_hours_other": "{{count}} 小时",
+    "recipient_idle_days_other": "{{count}} 天"
   },
   "reply": {
     "recipients_changed": "回复目标已变更。重新发送前请先确认接收方。",

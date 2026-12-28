@@ -167,7 +167,8 @@
     "rename_title": "에이전트 이름 변경",
     "rename_required": "이름은 필수입니다",
     "description_placeholder": "이 에이전트는 무엇을 하나요?",
-    "cancel": "취소"
+    "cancel": "취소",
+    "prop_fresh_session_idle": "유휴 시 새 세션 자동 선택"
   },
   "overview": {
     "attention_queued_other": "런타임을 사용할 수 없어 {{count}}개의 실행이 대기 중입니다."
@@ -228,7 +229,12 @@
     "service_tier_standard_description": "기본 속도 및 표준 사용량",
     "service_tier_tooltip": "속도 · {{value}}",
     "service_tier_clear": "런타임 기본값",
-    "service_tier_clear_title": "속도 재정의를 지우고 로컬 Codex 설정에 맡깁니다"
+    "service_tier_clear_title": "속도 재정의를 지우고 로컬 Codex 설정에 맡깁니다",
+    "fresh_session_idle_off": "끄기",
+    "fresh_session_idle_tooltip": "유휴 시 새 세션 자동 선택: {{value}}",
+    "fresh_session_idle_minutes_other": "{{count}}분",
+    "fresh_session_idle_hours_other": "{{count}}시간",
+    "fresh_session_idle_days_other": "{{count}}일"
   },
   "model_dropdown": {
     "label": "모델",

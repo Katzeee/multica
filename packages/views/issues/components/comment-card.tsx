@@ -198,12 +198,20 @@ interface CommentCardProps {
     suppressAgentIds?: string[],
     steerTaskIds?: string[],
     attachments?: Attachment[],
+    forceFreshAgentIds?: string[],
   ) => Promise<string | boolean>;
   onReplyAccepted?: (commentId: string, rootId?: string) => void;
   onRetryPendingComment?: (clientId: string) => void;
   onEditPendingComment?: (clientId: string) => void;
   onDiscardPendingComment?: (clientId: string) => void;
-  onEdit: (commentId: string, content: string, attachmentIds: string[], suppressAgentIds?: string[], contentBase?: string) => Promise<void>;
+  onEdit: (
+    commentId: string,
+    content: string,
+    attachmentIds: string[],
+    suppressAgentIds?: string[],
+    contentBase?: string,
+    forceFreshAgentIds?: string[],
+  ) => Promise<void>;
   onDelete: (commentId: string) => void;
   onToggleReaction: (commentId: string, emoji: string) => void;
   onCreateSubIssue?: (commentId: string, prompt?: string) => void;
@@ -455,7 +463,7 @@ const NEVER_STEER = () => false;
 function useEditAttachmentState(
   issueId: string,
   entry: TimelineEntry,
-  onEdit: (commentId: string, content: string, attachmentIds: string[], suppressAgentIds?: string[], contentBase?: string) => Promise<void>,
+  onEdit: CommentCardProps["onEdit"],
   onDone: () => void,
 ) {
   const { t } = useT("issues");
@@ -581,15 +589,24 @@ function useEditAttachmentState(
       if (trimmed === (entry.content ?? "").trim() && !attachmentsChanged) {
         return true;
       }
-      const { suppressAgentIds } = routing;
+      const { suppressAgentIds, forceFreshAgentIds } = routing;
       try {
-        await onEdit(
-          entry.id,
-          trimmed,
-          activeIds,
-          suppressAgentIds.length > 0 ? suppressAgentIds : undefined,
-          initialContentBase,
-        );
+        await (forceFreshAgentIds.length > 0
+          ? onEdit(
+              entry.id,
+              trimmed,
+              activeIds,
+              suppressAgentIds.length > 0 ? suppressAgentIds : undefined,
+              initialContentBase,
+              forceFreshAgentIds,
+            )
+          : onEdit(
+              entry.id,
+              trimmed,
+              activeIds,
+              suppressAgentIds.length > 0 ? suppressAgentIds : undefined,
+              initialContentBase,
+            ));
         setRevisionConflict(false);
         return true;
       } catch (err) {
@@ -668,7 +685,7 @@ function CommentEditForm({
 }: {
   issueId: string;
   entry: TimelineEntry;
-  onEdit: (commentId: string, content: string, attachmentIds: string[], suppressAgentIds?: string[], contentBase?: string) => Promise<void>;
+  onEdit: CommentCardProps["onEdit"];
   onDone: () => void;
   variant: "reply" | "root";
 }) {
@@ -1116,7 +1133,7 @@ function CommentRowImpl({
   threadResolved?: boolean;
   /** True when other replies answer this one; they are kept when it is deleted. */
   hasReplies?: boolean;
-  onEdit: (commentId: string, content: string, attachmentIds: string[], suppressAgentIds?: string[], contentBase?: string) => Promise<void>;
+  onEdit: CommentCardProps["onEdit"];
   onDelete: (commentId: string) => void;
   onToggleReaction: (commentId: string, emoji: string) => void;
   onCreateSubIssue?: (commentId: string, prompt?: string) => void;
@@ -2351,10 +2368,13 @@ function CommentCardImpl({
                   draftKey={threadDraftKey}
                   onEditAnnotation={(id) => annotation.editAnnotation(id, true)}
                   steerByDefault={steerThreadRunByDefault}
-                  onSubmit={(content, attachmentIds, suppressAgentIds, steerTaskIds, attachments) => {
+                  onSubmit={(content, attachmentIds, suppressAgentIds, steerTaskIds, attachments, forceFreshAgentIds) => {
                     // The popup can save the first annotation and submit in the same event.
                     const targetId = (sendsAnnotations && useCommentDraftStore.getState().drafts[threadDraftKey]?.replyTarget?.commentId) || entry.id;
                     if (isReplyTargetMissing(targetId)) return Promise.resolve(false);
+                    if (forceFreshAgentIds?.length) {
+                      return onReply(targetId, content, attachmentIds, suppressAgentIds, steerTaskIds, attachments, forceFreshAgentIds);
+                    }
                     return attachments?.length
                       ? onReply(targetId, content, attachmentIds, suppressAgentIds, steerTaskIds, attachments)
                       : onReply(targetId, content, attachmentIds, suppressAgentIds, steerTaskIds);

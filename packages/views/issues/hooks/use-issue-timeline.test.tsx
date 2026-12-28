@@ -857,6 +857,7 @@ describe("useIssueTimeline", () => {
       issueId: "issue-1",
       authorId: "user-1",
       content: "Retry payload",
+      forceFreshAgentIds: ["agent-2"],
       createdAt: "2026-05-06T06:06:00Z",
     });
     act(() => {
@@ -870,6 +871,7 @@ describe("useIssueTimeline", () => {
         content: "Retry payload",
         clientId: failedForRetry.clientId,
         idempotencyKey: failedForRetry.idempotencyKey,
+        forceFreshAgentIds: ["agent-2"],
         authorId: "user-1",
       }),
     );

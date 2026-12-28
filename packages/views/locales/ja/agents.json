@@ -167,7 +167,8 @@
     "rename_title": "エージェント名を変更",
     "rename_required": "名前は必須です",
     "description_placeholder": "このエージェントは何をしますか？",
-    "cancel": "キャンセル"
+    "cancel": "キャンセル",
+    "prop_fresh_session_idle": "アイドル後に新規セッション"
   },
   "overview": {
     "attention_queued_other": "ランタイムが利用できないため、{{count}}件の実行が待機中です。"
@@ -228,7 +229,12 @@
     "service_tier_standard_description": "通常速度と標準使用量",
     "service_tier_tooltip": "速度 · {{value}}",
     "service_tier_clear": "ランタイムのデフォルト",
-    "service_tier_clear_title": "速度の上書きをクリアし、ローカルの Codex 設定に任せます"
+    "service_tier_clear_title": "速度の上書きをクリアし、ローカルの Codex 設定に任せます",
+    "fresh_session_idle_off": "オフ",
+    "fresh_session_idle_tooltip": "アイドル後に新規セッション: {{value}}",
+    "fresh_session_idle_minutes_other": "{{count}} 分",
+    "fresh_session_idle_hours_other": "{{count}} 時間",
+    "fresh_session_idle_days_other": "{{count}} 日"
   },
   "model_dropdown": {
     "label": "モデル",

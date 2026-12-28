@@ -2570,6 +2570,33 @@ describe("useCreateComment — optimistic pending comments, steer receipts & unm
     expect(timeline[0]?.supplements?.[0]?.task_id).toBe("task-1");
   });
 
+  it("preserves fresh recipients and the idempotency key across a failed send and retry", async () => {
+    const createComment = vi.fn().mockRejectedValue(new Error("offline"));
+    setApiInstance({ createComment } as unknown as ApiClient);
+    const { result } = renderHook(() => useCreateComment(ISSUE_ID), { wrapper: createWrapper(qc) });
+    act(() => {
+      result.current.mutate({ content: "Start over", authorId: "user-1", forceFreshAgentIds: ["agent-2"] });
+    });
+    await waitFor(() => expect(usePendingCommentsStore.getState().byIssue[ISSUE_ID]?.[0]?.status).toBe("failed"));
+    const pending = usePendingCommentsStore.getState().byIssue[ISSUE_ID]![0]!;
+    expect(pending.forceFreshAgentIds).toEqual(["agent-2"]);
+    expect(pending.idempotencyKey).toBeTruthy();
+    act(() => {
+      result.current.mutate({
+        clientId: pending.clientId,
+        idempotencyKey: pending.idempotencyKey,
+        forceFreshAgentIds: pending.forceFreshAgentIds,
+        content: pending.content,
+        authorId: "user-1",
+      });
+    });
+    await waitFor(() => expect(createComment).toHaveBeenCalledTimes(2));
+    expect(createComment.mock.calls[0]).toEqual([
+      ISSUE_ID, "Start over", undefined, undefined, undefined, undefined, undefined, pending.idempotencyKey, ["agent-2"],
+    ]);
+    expect(createComment.mock.calls[1]).toEqual(createComment.mock.calls[0]);
+  });
+
   it("marks pending comment failed on error and retries in-place with the same clientId", async () => {
     const createComment = vi
       .fn()

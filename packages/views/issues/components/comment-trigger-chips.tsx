@@ -97,6 +97,19 @@ function stateLabel(state: AgentRunState, t: IssuesT): string | null {
   }
 }
 
+function formatIdleDuration(idleMs: number, t: IssuesT): string {
+  const totalMinutes = Math.max(1, Math.floor(idleMs / 60_000));
+  if (totalMinutes < 60) {
+    return t(($) => $.comment.recipient_idle_minutes, { count: totalMinutes });
+  }
+  const totalHours = Math.floor(totalMinutes / 60);
+  if (totalHours < 24) {
+    return t(($) => $.comment.recipient_idle_hours, { count: totalHours });
+  }
+  const totalDays = Math.floor(totalHours / 24);
+  return t(($) => $.comment.recipient_idle_days, { count: totalDays });
+}
+
 function actionLabel(action: RecipientAction, state: AgentRunState, t: IssuesT): string {
   switch (action) {
     case "steer":
@@ -105,6 +118,8 @@ function actionLabel(action: RecipientAction, state: AgentRunState, t: IssuesT):
       return t(($) => $.comment.recipient_after_run);
     case "restart":
       return t(($) => $.comment.recipient_restart);
+    case "start_fresh":
+      return t(($) => $.comment.recipient_start_fresh);
     case "skip":
       return t(($) => $.comment.trigger_wont_trigger);
     default:
@@ -124,6 +139,13 @@ function actionDescription(action: RecipientAction, entry: RecipientEntry, prese
       return t(($) => $.comment.recipient_after_run_desc);
     case "restart":
       return t(($) => $.comment.recipient_restart_desc);
+    case "start_fresh":
+      if (entry.freshByDefault && entry.idleMs != null) {
+        return t(($) => $.comment.recipient_start_fresh_idle_desc, {
+          duration: formatIdleDuration(entry.idleMs, t),
+        });
+      }
+      return t(($) => $.comment.recipient_start_fresh_desc);
     case "start":
       return entry.state.kind === "queued" ? t(($) => $.comment.recipient_join_desc, { name }) : presenceLine;
     default:
@@ -137,6 +159,9 @@ function chipToneClass(action: RecipientAction): string {
   }
   if (action === "restart") {
     return "text-destructive hover:bg-destructive/10 hover:text-destructive aria-expanded:bg-destructive/10";
+  }
+  if (action === "start_fresh") {
+    return "border-border bg-muted/60 text-foreground hover:bg-muted aria-expanded:bg-muted";
   }
   return "text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground";
 }
@@ -345,7 +370,11 @@ function MultiRecipientChip({
       : t(($) => $.comment.recipient_count, { count: activeCount });
   const tone = recipients.some((r) => r.action === "restart")
     ? "restart"
-    : recipients.some((r) => r.action === "steer") ? "steer" : "start";
+    : recipients.some((r) => r.action === "steer")
+      ? "steer"
+      : recipients.some((r) => r.action === "start_fresh")
+        ? "start_fresh"
+        : "start";
 
   const popoverTrigger = (
     <PopoverTrigger

@@ -1123,6 +1123,8 @@ export interface CreateCommentVariables {
   /** Optional preview attachments rendered on the optimistic pending bubble. */
   attachments?: Attachment[];
   suppressAgentIds?: string[];
+  /** Agents explicitly set to start a fresh LLM session on this comment. */
+  forceFreshAgentIds?: string[];
   /** Running turns this comment goes into instead of a follow-up run. */
   steerTaskIds?: string[];
   /** Existing pending comment id when retrying a failed optimistic send. */
@@ -1161,6 +1163,7 @@ export function useCreateComment(issueId: string) {
       parentId,
       attachmentIds,
       suppressAgentIds,
+      forceFreshAgentIds,
       steerTaskIds,
       idempotencyKey,
     }: CreateCommentVariables) =>
@@ -1173,6 +1176,7 @@ export function useCreateComment(issueId: string) {
         suppressAgentIds,
         steerTaskIds,
         idempotencyKey,
+        ...(forceFreshAgentIds?.length ? [forceFreshAgentIds] : []),
       ),
     onMutate: (vars) => {
       // Pin a stable Idempotency-Key on the vars object before mutationFn runs
@@ -1205,6 +1209,7 @@ export function useCreateComment(issueId: string) {
         attachmentIds: vars.attachmentIds,
         attachments: vars.attachments,
         suppressAgentIds: vars.suppressAgentIds,
+        forceFreshAgentIds: vars.forceFreshAgentIds,
         steerTaskIds: vars.steerTaskIds,
         createdAt: nextPendingCommentTimestamp(timeline),
         idempotencyKey: vars.idempotencyKey,
@@ -1298,6 +1303,7 @@ export function useUpdateComment(issueId: string) {
       content,
       attachmentIds,
       suppressAgentIds,
+      forceFreshAgentIds,
       contentBase,
       expectedRevision,
     }: {
@@ -1305,9 +1311,13 @@ export function useUpdateComment(issueId: string) {
       content: string;
       attachmentIds: string[];
       suppressAgentIds?: string[];
+      forceFreshAgentIds?: string[];
       contentBase?: string;
       expectedRevision?: number;
-    }) => api.updateComment(commentId, content, attachmentIds, suppressAgentIds, contentBase, expectedRevision),
+    }) =>
+      forceFreshAgentIds?.length
+        ? api.updateComment(commentId, content, attachmentIds, suppressAgentIds, contentBase, expectedRevision, forceFreshAgentIds)
+        : api.updateComment(commentId, content, attachmentIds, suppressAgentIds, contentBase, expectedRevision),
     onMutate: async ({ commentId, content, attachmentIds }) => {
       await qc.cancelQueries({ queryKey: issueKeys.timeline(issueId) });
       const prev = qc.getQueryData<TimelineCache>(issueKeys.timeline(issueId));

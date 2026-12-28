@@ -215,4 +215,33 @@ describe("CommentTriggerChips", () => {
     expect(screen.getByText("Ops")).toBeInTheDocument();
     expect(screen.getByText("Runtime offline")).toBeInTheDocument();
   });
+
+  it("offers Start new session when idle with a resumable session and shows idle auto-selection copy", async () => {
+    const onActionChange = vi.fn();
+    const opts = { canSteer: true, canRestart: true, steerByDefault: true, canStartFresh: true, freshByDefault: true };
+    const freshEntry: RecipientEntry = {
+      agent: { ...walt, last_session_activity_at: "2026-12-18T10:00:00Z" },
+      state: idle,
+      action: resolveRecipientAction(idle, undefined, opts),
+      actions: recipientActions(idle, opts),
+      freshByDefault: true,
+      idleMs: 2 * 60 * 60_000,
+    };
+
+    renderWithI18n(<CommentTriggerChips recipients={[freshEntry]} onActionChange={onActionChange} />);
+    const trigger = screen.getByRole("button", { name: "Walt trigger: Start new session" });
+    expect(trigger).toHaveTextContent("Start new session");
+
+    fireEvent.click(trigger);
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual([
+      expect.stringContaining("Will start when sent"),
+      expect.stringContaining("Start new session"),
+      expect.stringContaining("Won't start this time"),
+    ]);
+    expect(within(menu).getByText("Last session was 2 hours ago — selected by default.")).toBeInTheDocument();
+
+    fireEvent.click(within(menu).getByRole("menuitemradio", { name: /Will start when sent/ }));
+    expect(onActionChange).toHaveBeenCalledWith("agent-1", "start");
+  });
 });

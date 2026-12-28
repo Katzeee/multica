@@ -48,5 +48,5 @@ func (h *Handler) DispatchSynthesizedCommentTriggers(ctx context.Context, issue 
 	// As for a posted agent comment, the human at the top of the trigger chain
 	// authorizes the mentions. A chain with no human stays empty (MUL-3963).
 	originatorUserID := uuidToString(h.TaskService.ResolveOriginatorFromTriggerComment(ctx, issue.WorkspaceID, comment.ID))
-	h.triggerTasksForComment(ctx, issue, comment, parentComment, "agent", uuidToString(comment.AuthorID), originatorUserID, nil, commentSteerRequest{})
+	h.triggerTasksForComment(ctx, issue, comment, parentComment, "agent", uuidToString(comment.AuthorID), originatorUserID, nil, nil, commentSteerRequest{})
 }

@@ -398,6 +398,7 @@ export function useIssueTimeline(issueId: string, userId?: string, focusCommentI
       suppressAgentIds?: string[],
       steerTaskIds?: string[],
       attachments?: Attachment[],
+      forceFreshAgentIds?: string[],
     ): Promise<string | false> => {
       if (!content.trim() || !userId) return false;
       try {
@@ -406,6 +407,7 @@ export function useIssueTimeline(issueId: string, userId?: string, focusCommentI
           attachmentIds,
           attachments,
           suppressAgentIds,
+          forceFreshAgentIds,
           steerTaskIds,
           authorId: userId,
         });
@@ -427,6 +429,7 @@ export function useIssueTimeline(issueId: string, userId?: string, focusCommentI
       suppressAgentIds?: string[],
       steerTaskIds?: string[],
       attachments?: Attachment[],
+      forceFreshAgentIds?: string[],
     ): Promise<string | false> => {
       if (!content.trim() || !userId) return false;
       try {
@@ -437,6 +440,7 @@ export function useIssueTimeline(issueId: string, userId?: string, focusCommentI
           attachmentIds,
           attachments,
           suppressAgentIds,
+          forceFreshAgentIds,
           steerTaskIds,
           authorId: userId,
         });
@@ -463,6 +467,7 @@ export function useIssueTimeline(issueId: string, userId?: string, focusCommentI
           attachmentIds: pending.attachmentIds,
           attachments: pending.attachments,
           suppressAgentIds: pending.suppressAgentIds,
+          forceFreshAgentIds: pending.forceFreshAgentIds,
           steerTaskIds: pending.steerTaskIds,
           clientId,
           idempotencyKey: pending.idempotencyKey,
@@ -527,12 +532,20 @@ export function useIssueTimeline(issueId: string, userId?: string, focusCommentI
   );
 
   const editComment = useCallback(
-    async (commentId: string, content: string, attachmentIds: string[], suppressAgentIds?: string[], contentBase?: string) => {
+    async (
+      commentId: string,
+      content: string,
+      attachmentIds: string[],
+      suppressAgentIds?: string[],
+      contentBase?: string,
+      forceFreshAgentIds?: string[],
+    ) => {
       const comment = await updateComment({
         commentId,
         content,
         attachmentIds,
         suppressAgentIds,
+        forceFreshAgentIds,
         contentBase,
       });
       warnUnhandledTriggers(comment?.trigger_outcomes, comment?.content);

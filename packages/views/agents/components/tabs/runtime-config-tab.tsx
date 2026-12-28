@@ -8,8 +8,10 @@ import {
   type OpenclawRoutingMode,
   type OpenclawRuntimeConfig,
   openclawRuntimeConfigEquals,
+  parseFreshSessionIdleMinutes,
   parseOpenclawRuntimeConfig,
   serializeOpenclawRuntimeConfig,
+  withFreshSessionIdleMinutes,
 } from "@multica/core/agents";
 import { Button } from "@multica/ui/components/ui/button";
 import { Input } from "@multica/ui/components/ui/input";
@@ -129,7 +131,10 @@ export function RuntimeConfigTab({
     setSaving(true);
     try {
       await onSave({
-        runtime_config: serializeOpenclawRuntimeConfig(currentCfg),
+        runtime_config: withFreshSessionIdleMinutes(
+          serializeOpenclawRuntimeConfig(currentCfg),
+          parseFreshSessionIdleMinutes(agent.runtime_config),
+        ),
       });
       toast.success(t(($) => $.tab_body.runtime_config.saved_toast));
     } catch (err) {

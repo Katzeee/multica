@@ -4374,6 +4374,18 @@ func (h *Handler) buildClaimedTaskResponse(r *http.Request, task *db.AgentTaskQu
 			// parent's workdir, never its session. A force_fresh task with no
 			// retry lineage still resumes nothing.
 			applyFreshSessionRetryWorkdir(*task, &resp, requestHasClientCapability(r, protocol.DaemonCapabilityCheckoutKeepsWorkV1))
+		} else if task.TriggerCommentID.Valid && !task.RerunOfTaskID.Valid {
+			// Comment-triggered fresh session: drop the prior LLM conversation
+			// while keeping the issue's existing working directory when the
+			// daemon preserves checkout work across fresh sessions.
+			if requestHasClientCapability(r, protocol.DaemonCapabilityCheckoutKeepsWorkV1) {
+				if prior, err := h.Queries.GetLastTaskSession(r.Context(), db.GetLastTaskSessionParams{
+					AgentID: task.AgentID,
+					IssueID: task.IssueID,
+				}); err == nil && prior.WorkDir.Valid {
+					resp.PriorWorkDir = prior.WorkDir.String
+				}
+			}
 		}
 
 		// MUL-8218: a comment edit cancels the affected run and retriggers from

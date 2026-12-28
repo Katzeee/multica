@@ -1045,7 +1045,16 @@
       "already_priority": "Priorité {{priority}}",
       "resolve_thread": "Résoudre la discussion",
       "already_resolved": "Discussion résolue"
-    }
+    },
+    "recipient_start_fresh": "Nouvelle session",
+    "recipient_start_fresh_desc": "Démarre une nouvelle session sans reprendre le contexte précédent.",
+    "recipient_start_fresh_idle_desc": "Dernière session il y a {{duration}} — sélectionné par défaut.",
+    "recipient_idle_minutes_one": "{{count}} minute",
+    "recipient_idle_minutes_other": "{{count}} minutes",
+    "recipient_idle_hours_one": "{{count}} heure",
+    "recipient_idle_hours_other": "{{count}} heures",
+    "recipient_idle_days_one": "{{count}} jour",
+    "recipient_idle_days_other": "{{count}} jours"
   },
   "reply": {
     "recipients_changed": "La cible de la réponse a changé. Vérifiez les destinataires avant de réessayer.",

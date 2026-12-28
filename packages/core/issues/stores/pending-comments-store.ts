@@ -15,6 +15,7 @@ export interface PendingComment {
   attachmentIds?: string[];
   attachments: Attachment[];
   suppressAgentIds?: string[];
+  forceFreshAgentIds?: string[];
   steerTaskIds?: string[];
   createdAt: string;
   status: PendingCommentStatus;
@@ -43,6 +44,7 @@ export interface EnqueuePendingCommentInput {
   attachmentIds?: string[];
   attachments?: Attachment[];
   suppressAgentIds?: string[];
+  forceFreshAgentIds?: string[];
   steerTaskIds?: string[];
   createdAt?: string;
   /** Optional pre-generated Idempotency-Key; otherwise created here. */
@@ -162,6 +164,7 @@ export const usePendingCommentsStore = create<PendingCommentsStore>((set, get) =
       attachmentIds: input.attachmentIds,
       attachments: input.attachments ?? [],
       suppressAgentIds: input.suppressAgentIds,
+      forceFreshAgentIds: input.forceFreshAgentIds,
       steerTaskIds: input.steerTaskIds,
       createdAt: input.createdAt ?? new Date().toISOString(),
       status: "pending",

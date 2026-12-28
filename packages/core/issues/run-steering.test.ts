@@ -74,14 +74,36 @@ describe("recipient actions", () => {
     expect(recipientActions(steerable, { canSteer: false, canRestart: false, steerByDefault: false })).toEqual(["after_run", "skip"]);
   });
 
+  it("offers start_fresh only when idle with a resumable session", () => {
+    const withPrior = { ...inThread, canStartFresh: true };
+    expect(recipientActions({ kind: "idle" }, withPrior)).toEqual(["start", "start_fresh", "skip"]);
+    expect(recipientActions({ kind: "idle" }, { ...inThread, canStartFresh: false })).toEqual(["start", "skip"]);
+    expect(recipientActions({ kind: "queued", task: task({ status: "queued" }) }, withPrior)).toEqual(["start", "skip"]);
+    expect(recipientActions(steerable, withPrior)).toEqual(["steer", "after_run", "restart", "skip"]);
+  });
+
+  it("defaults to start_fresh when idle threshold elapsed unless user chose otherwise", () => {
+    const idleDefaultFresh = { ...inThread, canStartFresh: true, freshByDefault: true };
+    expect(resolveRecipientAction({ kind: "idle" }, undefined, idleDefaultFresh)).toBe("start_fresh");
+    expect(resolveRecipientAction({ kind: "idle" }, "start", idleDefaultFresh)).toBe("start");
+    expect(resolveRecipientAction({ kind: "idle" }, "skip", idleDefaultFresh)).toBe("skip");
+    expect(resolveRecipientAction({ kind: "idle" }, undefined, { ...inThread, canStartFresh: false, freshByDefault: true })).toBe("start");
+  });
+
   it("maps actions to request routing", () => {
     const routing = recipientRouting([
       { agentId: "a", action: "steer", state: steerable },
       { agentId: "b", action: "skip", state: { kind: "idle" } },
       { agentId: "c", action: "restart", state: { kind: "running", task: task({ id: "turn-c" }), steerable: false } },
       { agentId: "d", action: "after_run", state: busy },
+      { agentId: "e", action: "start_fresh", state: { kind: "idle" } },
     ]);
-    expect(routing).toEqual({ steerTaskIds: [steerable.task.id], suppressAgentIds: ["b"], restartTaskIds: ["turn-c"] });
+    expect(routing).toEqual({
+      steerTaskIds: [steerable.task.id],
+      suppressAgentIds: ["b"],
+      forceFreshAgentIds: ["e"],
+      restartTaskIds: ["turn-c"],
+    });
   });
 });
 

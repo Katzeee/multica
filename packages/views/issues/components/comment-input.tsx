@@ -53,6 +53,7 @@ interface CommentInputProps {
     suppressAgentIds?: string[],
     steerTaskIds?: string[],
     attachments?: Attachment[],
+    forceFreshAgentIds?: string[],
   ) => Promise<string | boolean>;
   /** Called after the server accepts the comment and the composer is cleared. */
   onAccepted?: (commentId: string) => void;
@@ -206,7 +207,7 @@ function CommentInput({
     afterAccepted: () => (editorScrubbedRef.current ? "blur" : "none"),
     onSubmit: async (content) => {
       editorScrubbedRef.current = false;
-      const { suppressAgentIds, steerTaskIds } = routing;
+      const { suppressAgentIds, forceFreshAgentIds, steerTaskIds } = routing;
       // A preview still catching up with an edited @mention can name a
       // recipient this comment no longer addresses: never stop a run on it.
       const previewMatches = triggerPreview.isCurrent && commentTriggerPreviewSignature(content) === commentTriggerPreviewSignature(composedContent);
@@ -228,21 +229,31 @@ function CommentInput({
       const pendingBefore = optimistic
         ? usePendingCommentsStore.getState().byIssue[issueId]?.at(-1)?.clientId
         : undefined;
+      const previewAttachments = optimistic && activeAttachments.length > 0 ? activeAttachments : undefined;
       const request =
-        optimistic && activeAttachments.length > 0
+        forceFreshAgentIds.length > 0
           ? onSubmit(
               content,
               activeIds.length > 0 ? activeIds : undefined,
               suppressAgentIds.length > 0 ? suppressAgentIds : undefined,
               steerTaskIds.length > 0 ? steerTaskIds : undefined,
-              activeAttachments,
+              previewAttachments,
+              forceFreshAgentIds,
             )
-          : onSubmit(
-              content,
-              activeIds.length > 0 ? activeIds : undefined,
-              suppressAgentIds.length > 0 ? suppressAgentIds : undefined,
-              steerTaskIds.length > 0 ? steerTaskIds : undefined,
-            );
+          : previewAttachments
+            ? onSubmit(
+                content,
+                activeIds.length > 0 ? activeIds : undefined,
+                suppressAgentIds.length > 0 ? suppressAgentIds : undefined,
+                steerTaskIds.length > 0 ? steerTaskIds : undefined,
+                previewAttachments,
+              )
+            : onSubmit(
+                content,
+                activeIds.length > 0 ? activeIds : undefined,
+                suppressAgentIds.length > 0 ? suppressAgentIds : undefined,
+                steerTaskIds.length > 0 ? steerTaskIds : undefined,
+              );
       if (optimistic) {
         const pendingAfter = usePendingCommentsStore.getState().byIssue[issueId]?.at(-1)?.clientId;
         const enqueuedPending = pendingAfter !== undefined && pendingAfter !== pendingBefore;

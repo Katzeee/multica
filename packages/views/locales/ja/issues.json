@@ -1004,7 +1004,13 @@
       "already_priority": "優先度は {{priority}}",
       "resolve_thread": "スレッドを解決",
       "already_resolved": "スレッド解決済み"
-    }
+    },
+    "recipient_start_fresh": "新しいセッションを開始",
+    "recipient_start_fresh_desc": "以前のコンテキストを引き継がず、新しいセッションを開始します。",
+    "recipient_start_fresh_idle_desc": "前回のセッションは {{duration}} 前だったため、デフォルトで選択されています。",
+    "recipient_idle_minutes_other": "{{count}} 分",
+    "recipient_idle_hours_other": "{{count}} 時間",
+    "recipient_idle_days_other": "{{count}} 日"
   },
   "reply": {
     "recipients_changed": "返信先が変更されました。送信先を確認してから、もう一度送信してください。",
