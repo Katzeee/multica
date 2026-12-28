@@ -77,6 +77,7 @@ import { AvatarGroup, AvatarGroupCount } from "@multica/ui/components/ui/avatar"
 import { ActorAvatar } from "../../common/actor-avatar";
 import { ActionShortcutKeycaps } from "../../common/shortcut-keycaps";
 import { ComposerDock, JumpToLatestButton, OpenQuestionDockPill } from "./composer-dock";
+import { useStickyThreadReply } from "./use-sticky-thread-reply";
 import { InboxIssueActions, IssueBarActions } from "./inbox-issue-actions";
 import type { IssueBarContainer } from "./issue-bar-container";
 import { useInboxSelectionStore, type InboxTransitionDirection } from "@multica/core/inbox/selection-store";
@@ -2460,6 +2461,13 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   // the whole history to search its DOM blocked the page for seconds.
   const virtuosoRef = useRef<VirtuosoHandle>(null);
   const virtualTimelineRef = useRef<HTMLDivElement>(null);
+  const stickyThreadReply = useStickyThreadReply({
+    enabled: stickyComposer,
+    scrollContainerEl,
+    timelineRef: virtualTimelineRef,
+    composerRef,
+  });
+  const hideBottomComposer = stickyComposer && stickyThreadReply.hideBottomComposer;
   const collapsedThreadIds = useCommentCollapseStore((s) => s.collapsedByIssue[id] ?? EMPTY_COLLAPSED_IDS);
   const findUnits = useMemo(() => {
     let built: TimelineFindUnit[] | null = null;
@@ -4537,6 +4545,14 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     return undefined;
   };
 
+  const stickyReplyProps = (threadId: string) => {
+    const stickyReply = stickyComposer && stickyThreadReply.stickyThreadId === threadId;
+    return {
+      stickyReply,
+      stickyReplyEnterFromOffscreen: stickyReply && stickyThreadReply.enteredFromOffscreen,
+    };
+  };
+
   const renderItem = (index: number, item: TimelineItem): React.ReactElement => {
     if (item.kind === "run") {
       const reply = item.entry;
@@ -4566,6 +4582,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             runs: commentRuns.get(reply.id) ?? EMPTY_COMMENT_RUNS,
             earlierLogs: earlierLogs.get(reply.id),
             enteringRunIds: enteringRunIdsByThread.get(reply.id),
+            ...stickyReplyProps(reply.id),
           } : undefined} />}
       </div>;
     }
@@ -4644,6 +4661,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             latestCommentId={threadContainsComment(item.id, cardReplies, latestCommentId) ? latestCommentId ?? undefined : undefined}
             preservedExemptIds={threadPreservedExemptIds(item.id, cardReplies)}
             deepLinkTargetId={threadContainsComment(item.id, cardReplies, highlightTargetId) ? highlightTargetId : undefined}
+            {...stickyReplyProps(item.id)}
           />
           </IssuePeekAnchorScope>
         </ResolvedToggleReveal>
@@ -5813,11 +5831,13 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             ref={attachComposer}
             data-issue-composer=""
             data-sticky-composer={stickyComposer || undefined}
+            data-bottom-composer-hidden={hideBottomComposer || undefined}
             data-comment-images={commentImageLayout}
             className={cn(
               "mt-4",
               stickyComposer &&
-                "sticky bottom-0 z-10 bg-background pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-gradient-to-t before:from-background before:to-transparent",
+                "sticky bottom-0 z-10 pb-4 transition-colors duration-150 ease-ui-out motion-reduce:transition-none before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-gradient-to-t before:from-background before:to-transparent before:transition-opacity before:duration-150 motion-reduce:before:transition-none",
+              stickyComposer && (hideBottomComposer ? "pointer-events-none bg-transparent before:opacity-0" : "bg-background before:opacity-100"),
               // Mirrors the column's bottom padding; the composer is never sticky below `md`.
               stickyComposer && (isPeek ? "-mb-5" : "-mb-[var(--detail-page-padding-y,var(--space-xl,2rem))]"),
             )}
@@ -5831,22 +5851,34 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
               <ComposerDock className="bottom-full mb-3" question={openQuestionDockPill} jump={jumpToLatestButton} />
             )}
             {showComposer && (
-              <ReplyComposer reply={isPeek ? null : imageReply}>
-                <CommentInput
-                  key={id}
-                  issueId={id}
-                  onSubmit={handleSubmitComment}
-                  optimistic
-                  onOptimisticSend={() => {
-                    imageReply.dismiss.current?.();
-                    const latest = usePendingCommentsStore.getState().byIssue[id]?.at(-1);
-                    if (latest) scrollToTimelineBottom(latest.clientId);
-                  }}
-                  annotationComposer={descriptionAnnotations.composer}
-                  onAccepted={handleOptimisticCommentAccepted}
-                  onEditAnnotation={(annotationId) => descriptionAnnotations.editAnnotation(annotationId, true)}
-                />
-              </ReplyComposer>
+              <div
+                inert={hideBottomComposer}
+                className={cn(
+                  stickyComposer
+                    ? "transition-[opacity,translate] duration-150 motion-reduce:transition-none"
+                    : "contents",
+                  stickyComposer && (hideBottomComposer
+                    ? "pointer-events-none translate-y-2 opacity-0 ease-ui-in"
+                    : "translate-y-0 opacity-100 ease-ui-out"),
+                )}
+              >
+                <ReplyComposer reply={isPeek ? null : imageReply}>
+                  <CommentInput
+                    key={id}
+                    issueId={id}
+                    onSubmit={handleSubmitComment}
+                    optimistic
+                    onOptimisticSend={() => {
+                      imageReply.dismiss.current?.();
+                      const latest = usePendingCommentsStore.getState().byIssue[id]?.at(-1);
+                      if (latest) scrollToTimelineBottom(latest.clientId);
+                    }}
+                    annotationComposer={descriptionAnnotations.composer}
+                    onAccepted={handleOptimisticCommentAccepted}
+                    onEditAnnotation={(annotationId) => descriptionAnnotations.editAnnotation(annotationId, true)}
+                  />
+                </ReplyComposer>
+              </div>
             )}
           </div>
         </div>

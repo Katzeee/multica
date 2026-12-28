@@ -23,7 +23,7 @@ import { useIssuePeekActions } from "../surface/peek-context";
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { Attachment, Issue, Label } from "@multica/core/types";
+import type { AgentTask, Attachment, Issue, Label } from "@multica/core/types";
 import { configStore } from "@multica/core/config";
 import { PLUGINS_V1_FLAG } from "@multica/core/feature-flags";
 import { I18nProvider } from "@multica/core/i18n/react";
@@ -1063,6 +1063,33 @@ describe("IssueDetail (shared)", () => {
       .toHaveTextContent(`${mockIssue.identifier} ${mockIssue.title}`);
   });
 
+  it.each(["comment", "run"])("pins the reply and yields the bottom composer for a long %s thread", async (kind) => {
+    const run: AgentTask = {
+      id: "ba2e8d1c-7f9b-4e2a-9c1d-123456789abc", agent_id: "agent-1", runtime_id: "runtime-1",
+      issue_id: "issue-1", status: "completed", priority: 0, created_at: "2026-01-16T00:00:00Z",
+      started_at: null, dispatched_at: null, completed_at: "2026-01-16T00:01:00Z",
+      result: null, error: null, delivered_comment_ids: [],
+    };
+    const root = { ...mockTimeline[1]!, source_task_id: kind === "run" ? run.id : undefined };
+    const reply = { ...mockTimeline[0]!, parent_id: root.id, created_at: "2026-01-18T00:00:00Z" };
+    mockApiObj.listTimeline.mockResolvedValue([root, reply]);
+    mockApiObj.listTasksByIssue.mockResolvedValue(kind === "run" ? [run] : []);
+    renderIssueDetail();
+
+    const card = (await screen.findByText(root.content!)).closest("[data-sticky-reply-thread]")!;
+    const viewport = card.closest("[data-tab-scroll-root]")!;
+    const composer = document.querySelector("[data-sticky-composer]")!;
+    viewport.getBoundingClientRect = () => new DOMRect(0, 0, 900, 1000);
+    card.getBoundingClientRect = () => new DOMRect(0, -500, 900, 3000);
+    fireEvent.resize(window);
+    await waitFor(() => expect(composer).toHaveAttribute("data-bottom-composer-hidden"));
+    expect(card.querySelector("[data-sticky-reply-input]")).toBeInTheDocument();
+
+    card.getBoundingClientRect = () => new DOMRect(0, -2300, 900, 3000);
+    fireEvent.scroll(viewport);
+    await waitFor(() => expect(composer).not.toHaveAttribute("data-bottom-composer-hidden"));
+    expect(card.querySelector("[data-sticky-reply-input]")).toBeNull();
+  });
 
   it("sends empty description when editor is cleared", async () => {
     renderIssueDetail();
