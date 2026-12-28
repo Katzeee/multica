@@ -22,6 +22,7 @@ import { RunConfirmModal } from "./run-confirm";
 import { InboxSnoozeDialog } from "../inbox/components/inbox-snooze-dialog";
 import { WorkflowHandoffModal } from "./workflow-handoff";
 import { ThemeStoreModal } from "../settings/components/themes-dialog";
+import { ShellActionLogDialog } from "../projects/components/shell-action-log-dialog";
 
 type ActiveModalName = NonNullable<ReturnType<typeof useModalStore.getState>["modal"]>;
 
@@ -291,6 +292,17 @@ export function ModalRegistry() {
       case "issue-workflow-handoff":
         activeModal = (
           <WorkflowHandoffModal
+            key={sessionKey}
+            open={isOpen}
+            onClose={close}
+            onOpenChangeComplete={handleOpenChangeComplete}
+            data={currentData}
+          />
+        );
+        break;
+      case "shell-action-log":
+        activeModal = (
+          <ShellActionLogDialog
             key={sessionKey}
             open={isOpen}
             onClose={close}

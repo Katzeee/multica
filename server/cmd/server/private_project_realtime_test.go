@@ -202,6 +202,9 @@ func TestRegisterListeners_PrivateProjectEventsReachOnlyItsAudience(t *testing.T
 		{Type: protocol.EventWakeupChanged, Payload: map[string]any{"issue_id": ppSecretIssue}},
 		{Type: protocol.EventProjectUpdated, Payload: map[string]any{"project": map[string]any{"id": ppPrivate}}},
 		{Type: protocol.EventProjectMembersChanged, Payload: map[string]any{"project_id": ppPrivate}},
+		{Type: protocol.EventProjectShellActionChanged, Payload: map[string]any{"project_id": ppPrivate}},
+		{Type: protocol.EventProjectShellActionRunUpdated, Payload: map[string]any{"project_id": ppPrivate, "run_id": "run"}},
+		{Type: protocol.EventProjectShellActionRunOutput, Payload: map[string]any{"project_id": ppPrivate, "run_id": "run", "chunk": "log"}},
 		{Type: protocol.EventTaskMessage, TaskID: ppSecretTask, Payload: map[string]any{"task_id": ppSecretTask}},
 		// Autopilots bound to the project, by payload object and by bare id.
 		{Type: protocol.EventAutopilotCreated, Payload: map[string]any{"autopilot": map[string]any{"id": ppAutopilot, "project_id": ppPrivate}}},

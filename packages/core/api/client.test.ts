@@ -1911,6 +1911,27 @@ describe("ApiClient", () => {
     ]);
   });
 
+  it("handles malformed shell action responses and unknown run states", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ actions: "invalid", total: null }))
+      .mockResolvedValueOnce(Response.json({ actions: [{ id: "a", working_dir_mode: "future" }] }))
+      .mockResolvedValueOnce(Response.json({ runs: [{ id: "r", status: "future", exit_code: "unknown" }] }))
+      .mockResolvedValueOnce(Response.json({ output: 123 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const client = new ApiClient("https://api.example.test");
+
+    await expect(client.listProjectShellActions("p")).resolves.toEqual({ actions: [], total: 0 });
+    await expect(client.listProjectShellActions("p")).resolves.toMatchObject({
+      actions: [{ id: "a", working_dir_mode: "issue_or_project", timeout_seconds: 600 }],
+    });
+    await expect(client.listProjectShellActionRuns("p")).resolves.toMatchObject({
+      runs: [{ id: "r", status: "failed", exit_code: null }],
+    });
+    await expect(client.getProjectShellActionRun("p", "r")).resolves.toMatchObject({
+      id: "r", project_id: "p", status: "failed", output: "",
+    });
+  });
+
   it("forwards force_fresh_agent_ids on comment writes and parses last_session_activity_at on preview", async () => {
     const requests: Array<{ url: string; method?: string; body?: BodyInit | null }> = [];
     const fetchMock = vi.fn().mockImplementation((input: string | URL | Request, init?: RequestInit) => {

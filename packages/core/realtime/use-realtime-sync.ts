@@ -30,6 +30,8 @@ import { refreshSubscribedIssues, subscribedIssueKeys } from "../issues/subscrib
 import { refreshProjectActivity } from "../projects/activity-refresh";
 import { dropRevokedProject, projectKeys } from "../projects/queries";
 import { projectResourceKeys } from "../projects/resource-queries";
+import { projectShellActionKeys } from "../projects/shell-action-queries";
+import type { ProjectShellActionRun } from "../types";
 import { pinKeys } from "../pins/queries";
 import { autopilotKeys } from "../autopilots/queries";
 import {
@@ -1684,6 +1686,51 @@ export function useRealtimeSync(
       invalidateWorkspaceScopedQueries(qc);
     });
 
+    const unsubShellActionChanged = ws.on("project_shell_action:changed", (payload) => {
+      const wsId = getCurrentWsId();
+      const projectId = (payload as { project_id?: unknown } | null)?.project_id;
+      if (wsId && typeof projectId === "string" && projectId) {
+        markForCoalescedRefresh(qc, wsId, [{ queryKey: projectShellActionKeys.list(wsId, projectId) }]);
+      }
+    });
+    const unsubShellActionRunUpdated = ws.on("project_shell_action_run:updated", (payload) => {
+      const wsId = getCurrentWsId();
+      const data = payload as { project_id?: unknown; run_id?: unknown } | null;
+      if (!wsId || typeof data?.project_id !== "string" || !data.project_id) return;
+      qc.invalidateQueries({ queryKey: projectShellActionKeys.runsPrefix(wsId, data.project_id) });
+      if (typeof data.run_id === "string" && data.run_id) {
+        qc.invalidateQueries({ queryKey: projectShellActionKeys.run(wsId, data.project_id, data.run_id) });
+      }
+    });
+    const MAX_STREAMED_SHELL_OUTPUT = 256 * 1024;
+    const unsubShellActionRunOutput = ws.on("project_shell_action_run:output", (payload) => {
+      const wsId = getCurrentWsId();
+      const data = payload as { project_id?: unknown; run_id?: unknown; chunk?: unknown } | null;
+      if (
+        !wsId ||
+        typeof data?.project_id !== "string" ||
+        !data.project_id ||
+        typeof data.run_id !== "string" ||
+        !data.run_id ||
+        typeof data.chunk !== "string" ||
+        !data.chunk
+      ) {
+        return;
+      }
+      qc.setQueryData<ProjectShellActionRun>(
+        projectShellActionKeys.run(wsId, data.project_id, data.run_id),
+        (old) => {
+          if (!old) return old;
+          const combined = (old.output ?? "") + data.chunk;
+          const output =
+            combined.length > MAX_STREAMED_SHELL_OUTPUT
+              ? combined.slice(combined.length - MAX_STREAMED_SHELL_OUTPUT)
+              : combined;
+          return { ...old, output };
+        },
+      );
+    });
+
     const unsubGitHubInstallationCreated = ws.on("github_installation:created", (payload) => {
       useGitHubConnectionStore.getState().complete(payload);
     });
@@ -2788,6 +2835,9 @@ export function useRealtimeSync(
       unsubChatWakeupChanged();
       for (const unsub of unsubProjectResourceEvents) unsub();
       unsubProjectAccessRevoked();
+      unsubShellActionChanged();
+      unsubShellActionRunUpdated();
+      unsubShellActionRunOutput();
       unsubGitHubInstallationCreated();
       unsubRuntimeRateLimitsUpdated();
       unsubIssueUpdated();

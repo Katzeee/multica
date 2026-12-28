@@ -17,6 +17,14 @@ import { QuickActionsMenu, QuickActionsSection } from "./quick-actions-section";
 //     open the explanatory dialog, not a bare error toast.
 
 const runMock = vi.fn();
+const runShell = vi.fn();
+const openLog = vi.fn();
+let shellActions: Array<{ id: string; name: string; command: string }> = [];
+let shellRuns: Array<{ id: string; action_id: string; status: string }> = [];
+vi.mock("@multica/core/hooks", () => ({ useWorkspaceId: () => workspaceId }));
+vi.mock("@multica/core/modals", () => ({ useModalStore: { getState: () => ({ open: openLog }) } }));
+vi.mock("../../platform", () => ({ useLocalDaemonStatus: () => ({ daemonId: "local" }) }));
+
 let listData: QuickAction[] = [];
 let loading = false;
 let queryError = false;
@@ -24,7 +32,20 @@ let workspaceId = "ws-1";
 const refetch = vi.fn();
 
 vi.mock("@tanstack/react-query", () => ({
-  useQuery: () => ({ data: listData, isLoading: loading, isError: queryError, refetch }),
+  queryOptions: (opts: unknown) => opts,
+  useQuery: (opts?: { queryKey?: readonly unknown[] }) => {
+    const first = opts?.queryKey?.[0];
+    if (first === "project-shell-actions" || first === "project-shell-action-runs") {
+      return { data: first === "project-shell-actions" ? shellActions : shellRuns };
+    }
+    return { data: listData, isLoading: loading, isError: queryError, refetch };
+  },
+}));
+
+vi.mock("@multica/core/projects", () => ({
+  projectShellActionsOptions: () => ({ queryKey: ["project-shell-actions"], queryFn: vi.fn() }),
+  projectShellActionRunsOptions: () => ({ queryKey: ["project-shell-action-runs"], queryFn: vi.fn() }),
+  useRunProjectShellAction: () => ({ mutateAsync: runShell, isPending: false }),
 }));
 
 const settingsPush = vi.hoisted(() => vi.fn());
@@ -91,6 +112,10 @@ function outcome(status: string) {
 
 describe("QuickActionsSection", () => {
   beforeEach(() => {
+    shellActions = [];
+    shellRuns = [];
+    runShell.mockReset();
+    openLog.mockReset();
     runMock.mockReset();
     loading = false;
     queryError = false;
@@ -99,6 +124,33 @@ describe("QuickActionsSection", () => {
     toastCalls.length = 0;
     reasonCode = undefined;
     listData = [action()];
+  });
+
+  it("runs a project shell action from the issue and opens its log without sending a comment", async () => {
+    listData = [];
+    shellActions = [{ id: "action-1", name: "Build", command: "echo ok" }];
+    runShell.mockResolvedValueOnce({ id: "run-1" });
+    renderWithI18n(<QuickActionsSection projectId="p-1" issueId="i-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Build" }));
+    expect(runShell).toHaveBeenCalledWith({
+      actionId: "action-1",
+      data: { issue_id: "i-1", target_daemon_id: "local" },
+    });
+    await waitFor(() => expect(openLog).toHaveBeenCalledWith("shell-action-log", {
+      projectId: "p-1", runId: "run-1", issueId: "i-1",
+    }));
+    expect(runMock).not.toHaveBeenCalled();
+  });
+
+  it("opens the running shell log from the issue without starting a second command", () => {
+    shellActions = [{ id: "action-1", name: "Build", command: "echo ok" }];
+    shellRuns = [{ id: "run-1", action_id: "action-1", status: "running" }];
+    renderWithI18n(<QuickActionsSection projectId="p-1" issueId="i-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Build" }));
+    expect(openLog).toHaveBeenCalledWith("shell-action-log", {
+      projectId: "p-1", runId: "run-1", issueId: "i-1",
+    });
+    expect(runShell).not.toHaveBeenCalled();
   });
 
   it("hides during loading and outside a workspace", () => {

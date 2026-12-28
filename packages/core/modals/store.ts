@@ -22,6 +22,7 @@ type ModalType =
   | "issue-run-confirm"
   | "inbox-snooze"
   | "issue-workflow-handoff"
+  | "shell-action-log"
   | "keyboard-shortcuts"
   | "theme-store"
   | null;

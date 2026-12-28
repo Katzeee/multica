@@ -1,0 +1,2 @@
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_project_shell_action_run_project
+    ON project_shell_action_run (project_id, created_at DESC);

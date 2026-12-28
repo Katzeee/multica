@@ -243,6 +243,10 @@ const (
 	// PendingWorkKindGithubStar asks a personal local daemon to claim and run a
 	// hardcoded multica-ai/multica check or star action via local gh CLI.
 	PendingWorkKindGithubStar = "github_star"
+	// PendingWorkKindShellAction asks a daemon to claim queued project shell
+	// action runs; PendingWorkKindShellActionCancel asks it to stop running ones.
+	PendingWorkKindShellAction       = "shell_action"
+	PendingWorkKindShellActionCancel = "shell_action_cancel"
 )
 
 const (

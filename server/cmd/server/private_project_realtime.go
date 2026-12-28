@@ -423,7 +423,10 @@ func extractEventRefs(eventType string, payload *outboundPayload) eventRefs {
 		}
 		return *s, true
 	}
-	isProjectEvent := strings.HasPrefix(eventType, "project:") || strings.HasPrefix(eventType, "project_resource:")
+	isProjectEvent := strings.HasPrefix(eventType, "project:") ||
+		strings.HasPrefix(eventType, "project_resource:") ||
+		strings.HasPrefix(eventType, "project_shell_action:") ||
+		strings.HasPrefix(eventType, "project_shell_action_run:")
 	if isProjectEvent {
 		if p := jsonObject(top["project"]); p != nil {
 			if id, ok := str(p, "id"); ok && id != "" {
