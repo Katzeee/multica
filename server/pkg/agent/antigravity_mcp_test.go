@@ -343,11 +343,12 @@ func TestBuildAntigravityArgsAddsMcpDir(t *testing.T) {
 
 	opts := ExecOptions{Cwd: "/work", CustomArgs: []string{"--effort", "high"}}
 	opts.antigravityMcpDir = "/tmp/multica-agy-mcp-1"
-	args := buildAntigravityArgs("hello", "/tmp/agy.log", time.Minute, opts, false, quietAntigravityLogger())
-	tail := args[len(args)-6:]
-	want := []string{"--add-dir", "/work", "--add-dir", "/tmp/multica-agy-mcp-1", "--effort", "high"}
-	if !slices.Equal(tail, want) {
-		t.Fatalf("args tail = %v, want %v", tail, want)
+	want := []string{"--add-dir", filepath.Clean("/work"), "--add-dir", "/tmp/multica-agy-mcp-1", "--effort", "high"}
+	for _, streamInput := range []bool{false, true} {
+		args := buildAntigravityArgs("hello", "/tmp/agy.log", time.Minute, opts, false, streamInput, quietAntigravityLogger())
+		if tail := args[len(args)-len(want):]; !slices.Equal(tail, want) {
+			t.Fatalf("streamInput=%v: args tail = %v, want %v", streamInput, tail, want)
+		}
 	}
 }
 
