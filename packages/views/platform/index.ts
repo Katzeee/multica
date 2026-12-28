@@ -10,9 +10,14 @@ export {
 } from "./window-title-bar";
 export { openExternal } from "./open-external";
 export {
+  canOpenLocalDirectory,
+  getDesktopOS,
   isDesktopShell,
+  openLocalDirectory,
   pickDirectory,
   validateLocalDirectory,
+  type DesktopOS,
+  type OpenLocalDirectoryResult,
   type PickDirectoryResult,
   type ValidateLocalDirectoryResult,
 } from "./local-directory";

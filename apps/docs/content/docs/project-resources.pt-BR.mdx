@@ -79,6 +79,8 @@ Escolha **Editar diretamente** ou **Executar em paralelo**, descritos em [Como a
 </Step>
 </Steps>
 
+No aplicativo para desktop, abra uma pasta deste computador pelo menu do projeto ou pela linha do recurso. O menu da tarefa abre o diretório de trabalho da última execução local. Se a worktree foi removida, o aplicativo abre a pasta local vinculada ao projeto, se houver.
+
 A pré-seleção vale apenas para um diretório que você está vinculando agora. Um diretório vinculado anteriormente mantém o modo com o qual foi salvo, de modo que uma configuração existente nunca é trocada sem seu consentimento.
 
 O diretório precisa ser um caminho absoluto, já existir e ter permissão de leitura e escrita pelo daemon atual. Os seguintes caminhos são recusados: raízes do sistema e de unidades (`/`, `C:\`), diretórios home em si e seus diretórios pai (como `/Users`, `/home`, `/root`) e diretórios de sistema como `/etc`, `/var`, `/tmp`, `/usr` e `/opt`. Se o caminho escolhido for um link simbólico, ele é resolvido para o caminho real primeiro e validado novamente pelas mesmas regras; o bloqueio serial também se aplica ao caminho real.

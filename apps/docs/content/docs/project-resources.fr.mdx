@@ -79,6 +79,8 @@ Choisissez **Modifier directement** ou **Exécuter en parallèle**, décrits dan
 </Step>
 </Steps>
 
+Sur l’application de bureau, ouvrez un dossier de cet ordinateur depuis le menu du projet ou la ligne de la ressource. Le menu du ticket ouvre le répertoire de travail de la dernière exécution locale. Si le worktree a été supprimé, il ouvre le dossier local associé au projet, le cas échéant.
+
 La présélection ne s'applique qu'au répertoire que vous rattachez maintenant. Un répertoire rattaché auparavant conserve le mode avec lequel il a été enregistré : une configuration existante n'est jamais modifiée à votre insu.
 
 Le répertoire doit être un chemin absolu, doit déjà exister et doit être accessible en lecture et en écriture par le daemon actuel. Les chemins suivants sont refusés : les racines système et les racines de lecteur (`/`, `C:\`), les répertoires personnels eux-mêmes et leurs répertoires parents (comme `/Users`, `/home`, `/root`), ainsi que les répertoires système comme `/etc`, `/var`, `/tmp`, `/usr` et `/opt`. Si le chemin choisi est un lien symbolique, il est d'abord résolu en son chemin réel, puis validé à nouveau selon les mêmes règles ; le verrou de sérialisation s'applique lui aussi au chemin réel.

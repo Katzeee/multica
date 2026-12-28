@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   CircleDashed,
   FolderInput,
+  FolderOpen,
   Link2,
   MailOpen,
   MessageSquare,
@@ -33,6 +34,10 @@ import { pinListOptions, useCreatePin, useDeletePin } from "@multica/core/pins";
 import { getShortcut } from "@multica/core/shortcuts";
 import { copyText } from "@multica/ui/lib/clipboard";
 import { useRunAutopilotNow } from "../../autopilots/components/use-run-autopilot-now";
+import {
+  OPEN_LOCAL_DIRECTORY_KEYWORDS,
+  useOpenProjectLocalDirectory,
+} from "../../projects/components/use-open-local-directory";
 import { useNavigation } from "../../navigation";
 import { useT } from "../../i18n";
 import type { PaletteCommand, PaletteCommandGroup } from "../types";
@@ -63,6 +68,13 @@ export function useProjectCommandGroup(
   const createPin = useCreatePin();
   const deletePin = useDeletePin();
   const guest = useIsGuest(wsId);
+  const {
+    path: localDirPath,
+    label: openLocalDirLabel,
+    open: openLocalDir,
+  } = useOpenProjectLocalDirectory(context?.project.id, {
+    enabled: Boolean(context),
+  });
 
   return useMemo(() => {
     if (!context) return null;
@@ -113,13 +125,24 @@ export function useProjectCommandGroup(
         },
         primary: true,
       },
+      ...(localDirPath
+        ? [
+            {
+              id: "project-open-local-directory",
+              label: openLocalDirLabel,
+              icon: FolderOpen,
+              keywords: OPEN_LOCAL_DIRECTORY_KEYWORDS,
+              run: () => void openLocalDir(),
+            },
+          ]
+        : []),
     ];
     return {
       id: "context-project",
       heading: <ContextHeading label={t(($) => $.context.current_project)} subject={project.title} />,
       commands,
     };
-  }, [context, createPin, deletePin, getShareableUrl, guest, p, pins, t]);
+  }, [context, createPin, deletePin, getShareableUrl, guest, localDirPath, openLocalDir, openLocalDirLabel, p, pins, t]);
 }
 
 export function useAgentCommandGroup(context: ContextOf<"agent"> | null): PaletteCommandGroup | null {

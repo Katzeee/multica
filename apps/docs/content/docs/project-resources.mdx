@@ -79,6 +79,8 @@ Pick **Edit directly** or **Run in parallel**, described under [How runs share t
 </Step>
 </Steps>
 
+In Desktop, open a folder on this computer from the project menu or its resource row. The issue menu opens the latest local working directory. If the worktree was removed, Desktop falls back to the linked project folder when available.
+
 Preselection applies only to a directory you are linking now. A directory linked earlier keeps the mode it was saved with, so an existing setup is never switched under you.
 
 The directory must be an absolute path, must already exist, and must be readable and writable by the current daemon. These paths are rejected: system roots and drive roots (`/`, `C:\`), home directories themselves and the parents of home directories (such as `/Users`, `/home`, `/root`), and system directories such as `/etc`, `/var`, `/tmp`, `/usr`, and `/opt`. If the chosen path is a symlink, it is resolved to its real path first and validated again by the same rules; the serial lock also applies to the real path.

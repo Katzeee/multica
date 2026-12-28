@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   handle: vi.fn(),
   showOpenDialog: vi.fn(),
   fromWebContents: vi.fn(),
+  openPath: vi.fn(),
   stat: vi.fn(),
   access: vi.fn(),
 }));
@@ -15,6 +16,7 @@ vi.mock("electron", () => ({
   ipcMain: { handle: mocks.handle },
   dialog: { showOpenDialog: mocks.showOpenDialog },
   BrowserWindow: { fromWebContents: mocks.fromWebContents },
+  shell: { openPath: mocks.openPath },
 }));
 vi.mock("fs/promises", () => ({ stat: mocks.stat, access: mocks.access }));
 
@@ -85,5 +87,46 @@ describe("local directory validation IPC", () => {
       if (requestedMode === mode) throw new Error("Permission denied");
     });
     await expect(invoke("local-directory:validate", "/projects/demo")).resolves.toEqual({ ok: false, reason });
+  });
+});
+
+describe("local directory open IPC", () => {
+  it("opens an existing directory via shell.openPath", async () => {
+    mocks.stat.mockResolvedValue({ isDirectory: () => true });
+    mocks.openPath.mockResolvedValue("");
+    await expect(invoke("local-directory:open", "/projects/demo")).resolves.toEqual({ ok: true });
+    expect(mocks.openPath).toHaveBeenCalledWith("/projects/demo");
+  });
+
+  it("rejects empty or relative paths without calling shell.openPath", async () => {
+    await expect(invoke("local-directory:open", "")).resolves.toEqual({
+      ok: false, reason: "not_absolute",
+    });
+    await expect(invoke("local-directory:open", "relative/dir")).resolves.toEqual({
+      ok: false, reason: "not_absolute",
+    });
+    expect(mocks.openPath).not.toHaveBeenCalled();
+  });
+
+  it("rejects missing directories and regular files without calling shell.openPath", async () => {
+    const enoent = Object.assign(new Error("missing"), { code: "ENOENT" });
+    mocks.stat.mockRejectedValueOnce(enoent);
+    await expect(invoke("local-directory:open", "/projects/gone")).resolves.toEqual({
+      ok: false, reason: "not_found",
+    });
+
+    mocks.stat.mockResolvedValueOnce({ isDirectory: () => false });
+    await expect(invoke("local-directory:open", "/projects/script.bat")).resolves.toEqual({
+      ok: false, reason: "not_a_directory",
+    });
+    expect(mocks.openPath).not.toHaveBeenCalled();
+  });
+
+  it("reports shell.openPath failure strings", async () => {
+    mocks.stat.mockResolvedValue({ isDirectory: () => true });
+    mocks.openPath.mockResolvedValue("Explorer failed to launch");
+    await expect(invoke("local-directory:open", "/projects/demo")).resolves.toEqual({
+      ok: false, reason: "error", error: "Explorer failed to launch",
+    });
   });
 });

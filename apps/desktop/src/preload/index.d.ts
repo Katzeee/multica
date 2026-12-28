@@ -177,6 +177,14 @@ interface DesktopAPI {
      *  Drives the worktree execution-mode option in the resource UI. */
     is_git_repo?: boolean;
   }>;
+  /** Open an existing local directory in the OS file manager. */
+  openLocalDirectory: (
+    path: string,
+  ) => Promise<{
+    ok: boolean;
+    reason?: "not_absolute" | "not_found" | "not_a_directory" | "error";
+    error?: string;
+  }>;
   /** Check whether the local gh CLI has already starred Multica. */
   checkGithubStar: () => Promise<GithubStarCheckResult>;
   /** Star Multica directly through the user's local gh CLI. */

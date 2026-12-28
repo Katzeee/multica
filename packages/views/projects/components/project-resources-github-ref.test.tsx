@@ -91,7 +91,10 @@ vi.mock("@multica/core/paths", () => ({
   }),
 }));
 vi.mock("../../platform/local-directory", () => ({
+  canOpenLocalDirectory: () => false,
+  getDesktopOS: () => "unknown",
   isDesktopShell: () => false,
+  openLocalDirectory: vi.fn(),
   pickDirectory: vi.fn(),
   validateLocalDirectory: vi.fn(),
 }));

@@ -383,6 +383,9 @@ const desktopAPI = {
   /** Validate that a path is an existing readable+writable directory. */
   validateLocalDirectory: (path: string) =>
     ipcRenderer.invoke("local-directory:validate", path),
+  /** Open an existing local directory in the OS file manager. */
+  openLocalDirectory: (path: string) =>
+    ipcRenderer.invoke("local-directory:open", path),
   /** Check whether the local gh CLI has already starred Multica. */
   checkGithubStar: (): Promise<GithubStarCheckResult> =>
     ipcRenderer.invoke(GITHUB_STAR_CHECK_CHANNEL),
